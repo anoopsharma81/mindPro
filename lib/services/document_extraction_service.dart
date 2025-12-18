@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../core/logger.dart';
 import '../features/auth/auth_provider.dart';
 import 'auth_service.dart';
@@ -30,8 +31,17 @@ class ExtractionResult {
   });
 
   factory ExtractionResult.fromJson(Map<String, dynamic> json) {
-    final reflection = json['reflection'] as Map<String, dynamic>;
-    final metadata = json['metadata'] as Map<String, dynamic>?;
+    // Safely convert reflection data
+    final reflectionData = json['reflection'];
+    final reflection = reflectionData is Map
+        ? Map<String, dynamic>.from(reflectionData)
+        : <String, dynamic>{};
+    
+    // Safely convert metadata
+    final metadataData = json['metadata'];
+    final metadata = metadataData is Map
+        ? Map<String, dynamic>.from(metadataData)
+        : null;
     
     return ExtractionResult(
       title: reflection['title'] as String? ?? 'Untitled Reflection',
@@ -63,14 +73,77 @@ class DocumentExtractionService {
     final extension = file.path.split('.').last;
     final path = 'users/${user.uid}/extractions/$sourceType-$timestamp.$extension';
 
-    Logger.info('Uploading file to: $path');
+    // Get file size for timeout calculation
+    final fileSize = await file.length();
+    final fileSizeKB = fileSize / 1024;
+    Logger.info('Uploading file to: $path (${fileSizeKB.toStringAsFixed(1)}KB)');
     
     final ref = _storage.ref().child(path);
-    final uploadTask = await ref.putFile(file);
-    final downloadUrl = await uploadTask.ref.getDownloadURL();
     
-    Logger.info('File uploaded successfully: $downloadUrl');
-    return downloadUrl;
+    // Calculate timeout based on file size and platform
+    // Web uploads are typically slower, so use longer timeouts
+    final baseTimeout = kIsWeb ? 60 : 30; // Web gets 60s base, mobile gets 30s
+    final timeoutSeconds = (baseTimeout + (fileSizeKB / 50)).round().clamp(baseTimeout, 180);
+    Logger.info('Upload timeout set to: $timeoutSeconds seconds for ${fileSizeKB.toStringAsFixed(1)}KB file (${kIsWeb ? "web" : "mobile"})');
+    
+    try {
+      // Set content type based on file extension to ensure proper MIME type detection
+      final extension = file.path.split('.').last.toLowerCase();
+      final contentType = _getContentType(extension);
+      final metadata = SettableMetadata(contentType: contentType);
+      
+      final uploadTask = ref.putFile(file, metadata);
+      
+      // Wait with timeout (dynamic based on file size)
+      final snapshot = await uploadTask.timeout(
+        Duration(seconds: timeoutSeconds),
+        onTimeout: () {
+          Logger.warning('Upload timed out after $timeoutSeconds seconds');
+          uploadTask.cancel();
+          throw Exception(
+            'Upload timed out after $timeoutSeconds seconds. '
+            'This may be due to:\n'
+            '• Slow internet connection\n'
+            '• Large file size (${fileSizeKB.toStringAsFixed(1)}KB)\n'
+            '• Network issues\n\n'
+            'Please check your connection and try again with a smaller file if the problem persists.'
+          );
+        },
+      );
+      
+      final downloadUrl = await snapshot.ref.getDownloadURL();
+      
+      Logger.info('File uploaded successfully: $downloadUrl');
+      return downloadUrl;
+    } catch (e) {
+      // If it's already our timeout exception, rethrow it
+      if (e.toString().contains('timed out')) {
+        rethrow;
+      }
+      // Otherwise, wrap it with more context
+      Logger.error('Upload failed', e);
+      final errorStr = e.toString().toLowerCase();
+      
+      // Check for Firebase Storage configuration issues
+      if (errorStr.contains('storage') && 
+          (errorStr.contains('not enabled') || 
+           errorStr.contains('retry-limit') ||
+           errorStr.contains('permission'))) {
+        throw Exception(
+          'Firebase Storage is not properly configured.\n\n'
+          'Please verify:\n'
+          '1. Go to Firebase Console → Storage\n'
+          '2. Click "Get Started" if Storage is not enabled\n'
+          '3. Deploy storage rules: firebase deploy --only storage\n\n'
+          'For now, you can create reflections manually.'
+        );
+      }
+      
+      throw Exception(
+        'Failed to upload file: ${e.toString()}\n\n'
+        'Please check your internet connection and try again.'
+      );
+    }
   }
 
   /// Upload bytes to Firebase Storage and return URL (for web compatibility)
@@ -81,32 +154,90 @@ class DocumentExtractionService {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final path = 'users/${user.uid}/extractions/$sourceType-$timestamp.$extension';
 
-    Logger.info('Uploading bytes to: $path');
+    Logger.info('Uploading bytes to: $path (${bytes.length} bytes)');
     
     final ref = _storage.ref().child(path);
     
-    // Set shorter timeout to fail faster (10 seconds instead of default 120)
+    // Calculate timeout based on file size and platform
+    // Web uploads are typically slower, so use longer timeouts
+    final fileSizeKB = bytes.length / 1024;
+    final baseTimeout = kIsWeb ? 60 : 30; // Web gets 60s base, mobile gets 30s
+    final timeoutSeconds = (baseTimeout + (fileSizeKB / 50)).round().clamp(baseTimeout, 180);
+    Logger.info('Upload timeout set to: $timeoutSeconds seconds for ${fileSizeKB.toStringAsFixed(1)}KB file (${kIsWeb ? "web" : "mobile"})');
+    
     final metadata = SettableMetadata(
       contentType: _getContentType(extension),
-      customMetadata: {'uploadedAt': timestamp.toString()},
-    );
-    
-    // Upload with timeout
-    final uploadTask = ref.putData(bytes, metadata);
-    
-    // Wait with timeout (10 seconds max)
-    final snapshot = await uploadTask.timeout(
-      const Duration(seconds: 10),
-      onTimeout: () {
-        uploadTask.cancel();
-        throw Exception('Upload timed out after 10 seconds. Please check your internet connection.');
+      customMetadata: {
+        'uploadedAt': timestamp.toString(),
+        'fileSize': bytes.length.toString(),
       },
     );
     
-    final downloadUrl = await snapshot.ref.getDownloadURL();
+    // Upload with dynamic timeout based on file size
+    final uploadTask = ref.putData(bytes, metadata);
     
-    Logger.info('Bytes uploaded successfully: $downloadUrl');
-    return downloadUrl;
+    // Monitor upload progress
+    uploadTask.snapshotEvents.listen((snapshot) {
+      final progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+      Logger.info('Upload progress: ${progress.toStringAsFixed(1)}% (${(snapshot.bytesTransferred / 1024).toStringAsFixed(1)}KB / ${(snapshot.totalBytes / 1024).toStringAsFixed(1)}KB)');
+    });
+    
+    // Wait with timeout (dynamic based on file size)
+    try {
+      final snapshot = await uploadTask.timeout(
+        Duration(seconds: timeoutSeconds),
+        onTimeout: () {
+          Logger.warning('Upload timed out after $timeoutSeconds seconds');
+          Logger.warning('Upload may not have started or is stuck. Check Firebase Storage configuration.');
+          uploadTask.cancel();
+          throw Exception(
+            'Upload timed out after $timeoutSeconds seconds. '
+            'This may be due to:\n'
+            '• Firebase Storage not properly configured\n'
+            '• Slow internet connection\n'
+            '• Large file size (${fileSizeKB.toStringAsFixed(1)}KB)\n'
+            '• Network issues\n\n'
+            'Please check:\n'
+            '1. Firebase Console → Storage is enabled\n'
+            '2. Your internet connection\n'
+            '3. Try again with a smaller file'
+          );
+        },
+      );
+      
+      final downloadUrl = await snapshot.ref.getDownloadURL();
+      
+      Logger.info('Bytes uploaded successfully: $downloadUrl');
+      return downloadUrl;
+    } catch (e) {
+      // If it's already our timeout exception, rethrow it
+      if (e.toString().contains('timed out')) {
+        rethrow;
+      }
+      // Otherwise, wrap it with more context
+      Logger.error('Upload failed', e);
+      final errorStr = e.toString().toLowerCase();
+      
+      // Check for Firebase Storage configuration issues
+      if (errorStr.contains('storage') && 
+          (errorStr.contains('not enabled') || 
+           errorStr.contains('retry-limit') ||
+           errorStr.contains('permission'))) {
+        throw Exception(
+          'Firebase Storage is not properly configured.\n\n'
+          'Please verify:\n'
+          '1. Go to Firebase Console → Storage\n'
+          '2. Click "Get Started" if Storage is not enabled\n'
+          '3. Deploy storage rules: firebase deploy --only storage\n\n'
+          'For now, you can create reflections manually.'
+        );
+      }
+      
+      throw Exception(
+        'Failed to upload file: ${e.toString()}\n\n'
+        'Please check your internet connection and try again.'
+      );
+    }
   }
   
   /// Get content type from file extension
@@ -138,11 +269,15 @@ class DocumentExtractionService {
       // Upload photo to Firebase Storage
       final photoUrl = await _uploadFile(photoFile, 'photo');
       
+      // Determine MIME type from file extension
+      final extension = photoFile.path.split('.').last.toLowerCase();
+      final mimeType = _getMimeType(extension);
+      
       // Call backend API for extraction
       final result = await _apiService.extractFromDocument(
         photoUrl: photoUrl,
         source: 'photo',
-        mimeType: 'image/jpeg',
+        mimeType: mimeType,
       );
 
       Logger.info('Photo extraction successful');
@@ -235,7 +370,16 @@ class DocumentExtractionService {
 
   /// Get MIME type from file extension
   String _getMimeType(String extension) {
-    switch (extension) {
+    switch (extension.toLowerCase()) {
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+      case 'png':
+        return 'image/png';
+      case 'gif':
+        return 'image/gif';
+      case 'webp':
+        return 'image/webp';
       case 'pdf':
         return 'application/pdf';
       case 'doc':

@@ -149,9 +149,11 @@ export const healthCheck = functions
 export const extract = apiFunctions.extract;
 export const transcribeAudio = apiFunctions.transcribeAudio;
 export const structureTranscription = apiFunctions.structureTranscription;
+export const generateTitle = apiFunctions.generateTitle;
 export const selfPlay = apiFunctions.selfPlay;
 export const reinforce = apiFunctions.reinforce;
 export const autoTagCpd = apiFunctions.autoTagCpd;
+export const generateCollectiveReflection = apiFunctions.generateCollectiveReflection;
 export const generateLearningLoop = apiFunctions.generateLearningLoop;
 
 

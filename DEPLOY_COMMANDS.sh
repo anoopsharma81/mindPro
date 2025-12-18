@@ -46,7 +46,18 @@ echo "-------------------------------"
 echo "This will take 5-10 minutes..."
 echo ""
 cd ..
-firebase deploy --only functions
+
+# Try deploying just the collective reflection function first
+echo "Deploying generateCollectiveReflection function..."
+firebase deploy --only functions:generateCollectiveReflection
+
+if [ $? -ne 0 ]; then
+    echo ""
+    echo "⚠️  Single function deployment failed. Trying to deploy all functions..."
+    echo "This might fix issues with function dependencies."
+    echo ""
+    firebase deploy --only functions
+fi
 
 if [ $? -eq 0 ]; then
     echo ""
@@ -61,6 +72,14 @@ else
     echo "❌ Deployment failed. Check errors above."
     exit 1
 fi
+
+
+
+
+
+
+
+
 
 
 

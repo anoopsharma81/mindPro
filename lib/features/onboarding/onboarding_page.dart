@@ -20,8 +20,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     ),
     OnboardingStep(
       icon: Icons.auto_awesome,
-      title: 'AI-Powered Reflections',
-      description: 'Snap a photo of your notes or upload a document - AI creates a structured reflection for you in seconds!',
+      title: 'Metanoia-Powered Reflections',
+      description: 'Snap a photo of your notes or upload a document - Metanoia creates a structured reflection for you in seconds!',
       gradient: LinearGradient(
         colors: [Color(0xFF9C27B0), Color(0xFF2196F3)],
       ),

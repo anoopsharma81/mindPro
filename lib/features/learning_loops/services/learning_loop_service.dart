@@ -85,7 +85,7 @@ ${reflection.tags.isNotEmpty ? 'Tags: ${reflection.tags.join(', ')}' : ''}
                   'Common causes:\n'
                   '• Missing OpenAI API key in Firebase Secrets\n'
                   '• OpenAI API quota/rate limit exceeded\n'
-                  '• Function timeout (AI processing took too long)\n\n'
+                  '• Function timeout (Metanoia processing took too long)\n\n'
                   'To debug:\n'
                   '1. Check Firebase Console → Functions → generateLearningLoop\n'
                   '2. View function logs: firebase functions:log --only generateLearningLoop\n'
@@ -108,7 +108,8 @@ ${reflection.tags.isNotEmpty ? 'Tags: ${reflection.tags.join(', ')}' : ''}
       }
       
       // Fallback to HTTP backend
-      final baseUrl = httpBaseUrl ?? 'http://192.168.0.13:3001';
+      // Use Env.getApiUrl() to ensure standalone builds work without localhost dependency
+      final baseUrl = httpBaseUrl ?? Env.getApiUrl();
       final response = await http.post(
         Uri.parse('$baseUrl/api/learning-loop/generate'),
         headers: {
@@ -120,7 +121,7 @@ ${reflection.tags.isNotEmpty ? 'Tags: ${reflection.tags.join(', ')}' : ''}
       ).timeout(
         const Duration(seconds: 90),
         onTimeout: () {
-          throw Exception('Request timed out after 90 seconds. The AI is taking longer than expected. Please try again.');
+          throw Exception('Request timed out after 90 seconds. Metanoia is taking longer than expected. Please try again.');
         },
       );
       

@@ -225,7 +225,7 @@ class _VoiceTranscriptionReviewPageState
         Logger.info('Showing success message and navigating...');
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✅ AI-structured reflection created!'),
+            content: Text('✅ Metanoia-structured reflection created!'),
             backgroundColor: Colors.green,
           ),
         );

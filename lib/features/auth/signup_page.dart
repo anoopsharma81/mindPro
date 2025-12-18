@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'auth_provider.dart';
 import '../profile/profile_model.dart';
+import '../profile/profile_repository.dart';
 
 class SignupPage extends ConsumerStatefulWidget {
   const SignupPage({super.key});
@@ -72,6 +75,79 @@ class _SignupPageState extends ConsumerState<SignupPage> {
       setState(() {
         _errorMessage = e.toString();
       });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+  
+  Future<void> _signUpWithOAuth(String provider) async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    
+    try {
+      final authService = ref.read(authServiceProvider);
+      UserCredential? userCredential;
+      
+      switch (provider) {
+        case 'google':
+          userCredential = await authService.signInWithGoogle();
+          break;
+        case 'apple':
+          userCredential = await authService.signInWithApple();
+          break;
+        default:
+          throw Exception('Unknown provider: $provider');
+      }
+      
+      // Create profile for OAuth users
+      if (userCredential?.user != null) {
+        final profileRepo = ref.read(profileRepositoryProvider);
+        final existingProfile = await profileRepo.getProfile();
+        
+        if (existingProfile == null) {
+          // Extract name from OAuth provider
+          String displayName = 'User';
+          if (userCredential.user!.displayName != null && userCredential.user!.displayName!.isNotEmpty) {
+            displayName = userCredential.user!.displayName!;
+          } else if (userCredential.user!.email != null) {
+            displayName = userCredential.user!.email!.split('@')[0];
+          }
+          
+          final profile = Profile(
+            uid: userCredential.user!.uid,
+            displayName: displayName,
+            gmcNumber: '',
+            defaultYear: DateTime.now().year.toString(),
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          );
+          
+          await profileRepo.saveProfile(profile);
+        }
+      }
+      
+      if (mounted) {
+        context.go('/');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = '${provider.capitalize()} Sign-Up failed. Please try again.';
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${provider.capitalize()} Sign-Up error: ${e.toString()}'),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -288,6 +364,55 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                             ),
                           ),
                   ),
+                  const SizedBox(height: 24),
+                  
+                  // Divider
+                  Row(
+                    children: [
+                      Expanded(child: Divider(color: textColor.withOpacity(0.3))),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'OR',
+                          style: TextStyle(
+                            color: textColor.withOpacity(0.7),
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      Expanded(child: Divider(color: textColor.withOpacity(0.3))),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  
+                  // OAuth Sign-Up Buttons
+                  // Google Sign-Up
+                  OutlinedButton.icon(
+                    onPressed: _isLoading ? null : () => _signUpWithOAuth('google'),
+                    icon: const Icon(Icons.login, size: 20),
+                    label: const Text('Sign up with Google'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textColor,
+                      side: BorderSide(color: textColor.withOpacity(0.5)),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  
+                  // Apple Sign-Up (iOS/macOS only - hidden on web)
+                  // Note: Apple Sign-In on web requires complex Apple Developer Console setup
+                  // For now, we only show it on native platforms where it works out of the box
+                  if (!kIsWeb)
+                    OutlinedButton.icon(
+                      onPressed: _isLoading ? null : () => _signUpWithOAuth('apple'),
+                      icon: const Icon(Icons.apple, size: 20),
+                      label: const Text('Sign up with Apple'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textColor,
+                        side: BorderSide(color: textColor.withOpacity(0.5)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   
                   // Sign in link
@@ -308,7 +433,13 @@ class _SignupPageState extends ConsumerState<SignupPage> {
   }
 }
 
-
+// Extension to capitalize first letter
+extension StringExtension on String {
+  String capitalize() {
+    if (isEmpty) return this;
+    return '${this[0].toUpperCase()}${substring(1)}';
+  }
+}
 
 
 

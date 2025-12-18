@@ -7,7 +7,7 @@ class AiProcessingIndicator extends StatefulWidget {
 
   const AiProcessingIndicator({
     super.key,
-    this.message = 'AI is analyzing your content...',
+    this.message = 'Metanoia is analyzing your content...',
     this.steps = const [
       'Extracting key information',
       'Identifying learning moments',
@@ -195,7 +195,7 @@ class AiProcessingOverlay extends StatelessWidget {
 
   const AiProcessingOverlay({
     super.key,
-    this.message = 'AI is analyzing your content...',
+    this.message = 'Metanoia is analyzing your content...',
     this.steps = const [
       'Extracting key information',
       'Identifying learning moments',

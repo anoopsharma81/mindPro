@@ -194,6 +194,23 @@ class TextValidator {
       return false; // Generic response about not understanding
     }
     
+    // Check for generic title patterns that don't relate to input
+    final genericTitlePatterns = [
+      'reflection on the diagnosis of',
+      'reflection on',
+      'case of',
+      'clinical case',
+    ];
+    
+    final titleIsGeneric = genericTitlePatterns.any((pattern) => 
+      titleLower.contains(pattern)
+    );
+    
+    // If title is generic and doesn't contain input words, it's likely not relevant
+    if (titleIsGeneric && wordsInResponse == 0 && inputWords.isNotEmpty) {
+      return false; // Generic title that doesn't relate to input
+    }
+    
     return true;
   }
   

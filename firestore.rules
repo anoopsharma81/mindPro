@@ -16,11 +16,21 @@ service cloud.firestore {
         allow read, write: if isOwner(uid);
         
         // Reflections - scoped to user and year
+        // Allow list on the collection (for queries)
+        match /reflections/{document=**} {
+          allow list: if isOwner(uid);
+        }
+        // Allow read, write on individual documents
         match /reflections/{rid} { 
           allow read, write: if isOwner(uid); 
         }
         
         // CPD entries - scoped to user and year
+        // Allow list on the collection (for queries)
+        match /cpd/{document=**} {
+          allow list: if isOwner(uid);
+        }
+        // Allow read, write on individual documents
         match /cpd/{cid} { 
           allow read, write: if isOwner(uid); 
         }

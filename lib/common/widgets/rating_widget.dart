@@ -28,7 +28,7 @@ class RatingWidget extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'How helpful was the AI improvement?',
+            'How helpful was the Metanoia improvement?',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),

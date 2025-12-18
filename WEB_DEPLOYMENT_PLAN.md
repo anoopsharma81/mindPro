@@ -114,3 +114,11 @@ Firebase Hosting:
 - [ ] Responsive design works on mobile browsers
 - [ ] PWA install prompt appears (if enabled)
 
+
+
+
+
+
+
+
+

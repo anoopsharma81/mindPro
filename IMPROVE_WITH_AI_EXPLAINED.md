@@ -257,3 +257,11 @@ cd functions && npm run build
 firebase deploy --only functions:selfPlay
 ```
 
+
+
+
+
+
+
+
+

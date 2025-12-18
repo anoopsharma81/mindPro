@@ -227,7 +227,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
         ),
         content: const Text(
           'Would you like to generate a Learning Loop for this reflection?\n\n'
-          'This will use AI to structure your learning using cognitive science principles '
+          'This will use Metanoia to structure your learning using cognitive science principles '
           'including pattern recognition, prediction tracking, bias identification, and spaced repetition.',
           style: TextStyle(color: Colors.black87),
         ),
@@ -429,7 +429,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
                 ElevatedButton.icon(
                   onPressed: _generate,
                   icon: const Icon(Icons.auto_awesome),
-                  label: const Text('Generate with AI'),
+                  label: const Text('Generate with Metanoia'),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                   ),

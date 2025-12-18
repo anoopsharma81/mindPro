@@ -25,18 +25,79 @@ class ReflectionRepository {
         _firestore.reflectionsFor(_year).orderBy('createdAt', descending: true),
       );
       
-      return snapshot.docs
-        .map((doc) => Reflection.fromJson(doc.data()))
+      final reflections = snapshot.docs
+        .map((doc) {
+          try {
+            return Reflection.fromJson(doc.data());
+          } catch (e, stack) {
+            Logger.error('Failed to parse reflection ${doc.id}', e, stack);
+            return null;
+          }
+        })
+        .whereType<Reflection>()
         .toList();
+      
+      Logger.info('Loaded ${reflections.length} reflections from Firestore for year $_year');
+      return reflections;
     } catch (e, stack) {
-      Logger.error('Failed to list reflections from Firestore, falling back to Hive', e, stack);
+      final errorStr = e.toString().toLowerCase();
+      
+      // Check if it's a missing index error
+      if (errorStr.contains('index') || errorStr.contains('requires an index')) {
+        Logger.error(
+          'Firestore index missing for reflections query. Please deploy firestore.indexes.json. '
+          'Error: $e',
+          e,
+          stack,
+        );
+        // Try querying without orderBy as fallback
+        try {
+          final snapshot = await _firestore.queryCollection(
+            _firestore.reflectionsFor(_year),
+          );
+          final reflections = snapshot.docs
+            .map((doc) {
+              try {
+                return Reflection.fromJson(doc.data());
+              } catch (e, stack) {
+                Logger.error('Failed to parse reflection ${doc.id}', e, stack);
+                return null;
+              }
+            })
+            .whereType<Reflection>()
+            .toList();
+          // Sort in memory
+          reflections.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          Logger.info('Loaded ${reflections.length} reflections from Firestore (without orderBy) for year $_year');
+          return reflections;
+        } catch (e2, stack2) {
+          Logger.error('Failed to query Firestore without orderBy, falling back to Hive', e2, stack2);
+        }
+      } else {
+        Logger.error('Failed to list reflections from Firestore, falling back to Hive. Error: $e', e, stack);
+      }
       
       // Fallback to Hive for backward compatibility
-      final map = await KV.getMap(_key);
-      return map.values
-        .map((v) => Reflection.fromJson((v as Map).cast<String, dynamic>()))
-        .toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      try {
+        final map = await KV.getMap(_key);
+        final hiveReflections = map.values
+          .map((v) {
+            try {
+              return Reflection.fromJson((v as Map).cast<String, dynamic>());
+            } catch (e, stack) {
+              Logger.error('Failed to parse reflection from Hive', e, stack);
+              return null;
+            }
+          })
+          .whereType<Reflection>()
+          .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        Logger.info('Loaded ${hiveReflections.length} reflections from Hive fallback');
+        return hiveReflections;
+      } catch (e, stack) {
+        Logger.error('Failed to load reflections from Hive fallback', e, stack);
+        return [];
+      }
     }
   }
 
@@ -86,18 +147,31 @@ class ReflectionRepository {
     
     try {
       // Save to Firestore
-      await _firestore.setDocument(
-        _firestore.reflectionsFor(_year).doc(id),
-        r.toJson(),
-      );
-      Logger.info('Reflection created in Firestore: $id');
+      final docRef = _firestore.reflectionsFor(_year).doc(id);
+      await _firestore.setDocument(docRef, r.toJson());
+      Logger.info('Reflection created in Firestore: $id (year: $_year, path: ${docRef.path})');
+      
+      // Verify it was saved by reading it back
+      final verifyDoc = await _firestore.getDocument(docRef);
+      if (!verifyDoc.exists) {
+        Logger.warning('Reflection $id was not found after save, saving to Hive as backup');
+        final map = await KV.getMap(_key);
+        map[id] = r.toJson();
+        await KV.setMap(_key, map);
+      }
     } catch (e, stack) {
-      Logger.error('Failed to create reflection in Firestore, saving to Hive', e, stack);
+      Logger.error('Failed to create reflection in Firestore, saving to Hive. Error: $e', e, stack);
       
       // Fallback to Hive
-      final map = await KV.getMap(_key);
-      map[id] = r.toJson();
-      await KV.setMap(_key, map);
+      try {
+        final map = await KV.getMap(_key);
+        map[id] = r.toJson();
+        await KV.setMap(_key, map);
+        Logger.info('Reflection saved to Hive fallback: $id');
+      } catch (e2, stack2) {
+        Logger.error('Failed to save reflection to Hive fallback', e2, stack2);
+        rethrow; // Re-throw if both Firestore and Hive fail
+      }
     }
     
     return r;
@@ -107,18 +181,31 @@ class ReflectionRepository {
   Future<Reflection> save(Reflection reflection) async {
     try {
       // Save to Firestore
-      await _firestore.setDocument(
-        _firestore.reflectionsFor(_year).doc(reflection.id),
-        reflection.toJson(),
-      );
-      Logger.info('Reflection saved in Firestore: ${reflection.id}');
+      final docRef = _firestore.reflectionsFor(_year).doc(reflection.id);
+      await _firestore.setDocument(docRef, reflection.toJson());
+      Logger.info('Reflection saved in Firestore: ${reflection.id} (year: $_year, path: ${docRef.path})');
+      
+      // Verify it was saved by reading it back
+      final verifyDoc = await _firestore.getDocument(docRef);
+      if (!verifyDoc.exists) {
+        Logger.warning('Reflection ${reflection.id} was not found after save, saving to Hive as backup');
+        final map = await KV.getMap(_key);
+        map[reflection.id] = reflection.toJson();
+        await KV.setMap(_key, map);
+      }
     } catch (e, stack) {
-      Logger.error('Failed to save reflection in Firestore, saving to Hive', e, stack);
+      Logger.error('Failed to save reflection in Firestore, saving to Hive. Error: $e', e, stack);
       
       // Fallback to Hive
-      final map = await KV.getMap(_key);
-      map[reflection.id] = reflection.toJson();
-      await KV.setMap(_key, map);
+      try {
+        final map = await KV.getMap(_key);
+        map[reflection.id] = reflection.toJson();
+        await KV.setMap(_key, map);
+        Logger.info('Reflection saved to Hive fallback: ${reflection.id}');
+      } catch (e2, stack2) {
+        Logger.error('Failed to save reflection to Hive fallback', e2, stack2);
+        rethrow; // Re-throw if both Firestore and Hive fail
+      }
     }
     
     return reflection;
@@ -178,6 +265,35 @@ class ReflectionRepository {
       r.nowWhat.toLowerCase().contains(s) ||
       r.tags.any((t) => t.toLowerCase().contains(s))
     ).toList();
+  }
+
+  /// Get reflections within a date range
+  Future<List<Reflection>> listByDateRange({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    // Normalize dates to start/end of day in local timezone
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+    
+    try {
+      // Get all reflections and filter in memory to avoid Firestore index requirements
+      final allReflections = await list();
+      
+      // Filter by date range
+      final filtered = allReflections.where((r) {
+        final createdAt = r.createdAt;
+        return createdAt.isAfter(start.subtract(const Duration(days: 1))) && 
+               createdAt.isBefore(end.add(const Duration(days: 1)));
+      }).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      
+      Logger.info('Loaded ${filtered.length} reflections for date range $_year (${start.toIso8601String()} to ${end.toIso8601String()})');
+      return filtered;
+    } catch (e, stack) {
+      Logger.error('Failed to list reflections by date range', e, stack);
+      return [];
+    }
   }
 }
 

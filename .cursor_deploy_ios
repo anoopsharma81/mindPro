@@ -1,0 +1,11 @@
+# iOS Deployment Helper for Cursor
+# Usage: Just run ./run_ios_device.sh
+
+# Quick reference:
+#   ./run_ios_device.sh              - Deploy to default iPhone
+#   ./run_ios_device.sh <device-id>  - Deploy to specific device  
+#   ./run_ios_device.sh <device-id> release - Release build
+
+# This script fixes the Flutter CLI hanging issue permanently.
+
+

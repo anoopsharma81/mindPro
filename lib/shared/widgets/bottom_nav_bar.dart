@@ -34,19 +34,14 @@ class BottomNavBar extends StatelessWidget {
                 onTap: () => context.go('/reflections'),
               ),
               _NavButton(
-                icon: Icons.school,
-                label: 'My CPD',
-                onTap: () => context.go('/cpd'),
+                icon: Icons.people,
+                label: 'Collective Reflection',
+                onTap: () => context.go('/collective-reflection'),
               ),
               _NavButton(
                 icon: Icons.search,
                 label: 'Search',
-                onTap: () {
-                  // TODO: Implement search functionality
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Search coming soon')),
-                  );
-                },
+                onTap: () => context.go('/search'),
               ),
             ],
           ),

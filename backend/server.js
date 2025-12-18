@@ -638,6 +638,79 @@ Return JSON with:
 });
 
 // ==============================================================================
+// COLLECTIVE REFLECTION GENERATION
+// ==============================================================================
+// Generate collective reflection from multiple reflections
+app.post('/api/reflections/collective', verifyFirebaseToken, async (req, res) => {
+  try {
+    const { reflectionTexts, dateRange } = req.body;
+    
+    if (!reflectionTexts || !Array.isArray(reflectionTexts) || reflectionTexts.length === 0) {
+      return res.status(400).json({ 
+        error: 'Invalid request',
+        details: 'reflectionTexts must be a non-empty array'
+      });
+    }
+    
+    console.log(`🤖 Generating collective reflection from ${reflectionTexts.length} reflections (${dateRange || 'date range not specified'})`);
+    
+    // Combine all reflection texts
+    const combinedText = reflectionTexts.join('\n\n---\n\n');
+    
+    const systemPrompt = `You are an expert NHS clinical educator helping doctors create collective reflections for their appraisal.
+
+Your task: Analyze multiple reflections and create a comprehensive collective reflection that:
+1. Identifies common themes and patterns across the reflections
+2. Highlights key learning points and insights
+3. Demonstrates professional development and growth
+4. Shows how the reflections connect to form a cohesive narrative
+5. Maintains the doctor's authentic voice
+
+Structure the collective reflection as a narrative that flows naturally, connecting the individual reflections into a meaningful whole.`;
+
+    const userPrompt = `Create a collective reflection from these ${reflectionTexts.length} reflections (Date range: ${dateRange || 'not specified'}):
+
+${combinedText}
+
+Generate a comprehensive collective reflection that synthesizes these reflections into a cohesive narrative showing professional development and learning.`;
+
+    const completion = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
+      ],
+      temperature: 0.7,
+      max_tokens: 2000,
+    });
+
+    const collectiveReflection = completion.choices[0]?.message?.content;
+    
+    if (!collectiveReflection) {
+      throw new Error('No response from OpenAI');
+    }
+    
+    console.log(`✅ Collective reflection generated (${completion.usage.total_tokens} tokens)`);
+    
+    res.json({
+      collectiveReflection,
+      metadata: {
+        reflectionCount: reflectionTexts.length,
+        dateRange: dateRange || null,
+        tokensUsed: completion.usage.total_tokens,
+      }
+    });
+
+  } catch (error) {
+    console.error('Collective reflection generation error:', error);
+    res.status(500).json({ 
+      error: 'Collective reflection generation failed', 
+      message: error.message 
+    });
+  }
+});
+
+// ==============================================================================
 // LEARNING LOOP GENERATION
 // ==============================================================================
 // Generate Learning Loop from reflection using cognitive science framework
@@ -665,28 +738,23 @@ app.post('/api/learning-loop/generate', verifyFirebaseToken, async (req, res) =>
     
     console.log('   Calling OpenAI GPT-4o for Learning Loop generation...');
     
-    // Call OpenAI with Learning Loop prompts (with timeout for long-running requests)
-    const completion = await Promise.race([
-      openai.chat.completions.create({
-        model: 'gpt-4o',
-        messages: [
-          {
-            role: 'system',
-            content: systemPrompt
-          },
-          {
-            role: 'user',
-            content: userPrompt
-          }
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.7,
-        max_tokens: 3000
-      }),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('OpenAI API timeout after 90 seconds')), 90000)
-      )
-    ]);
+    // Call OpenAI with Learning Loop prompts
+    const completion = await openai.chat.completions.create({
+      model: 'gpt-4o',
+      messages: [
+        {
+          role: 'system',
+          content: systemPrompt
+        },
+        {
+          role: 'user',
+          content: userPrompt
+        }
+      ],
+      response_format: { type: 'json_object' },
+      temperature: 0.7,
+      max_tokens: 3000
+    });
     
     const learningLoop = JSON.parse(completion.choices[0].message.content);
     

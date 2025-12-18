@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'auth_provider.dart';
+import '../profile/profile_model.dart';
+import '../profile/profile_repository.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -55,10 +59,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
   
-  // Google Sign-In disabled to prevent crashes - see GOOGLE_SIGNIN_FIX.md
-  // Uncomment this method when Google Sign-In is fully configured
-  /*
-  Future<void> _signInWithGoogle() async {
+  Future<void> _signInWithOAuth(String provider) async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -66,7 +67,42 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     
     try {
       final authService = ref.read(authServiceProvider);
-      await authService.signInWithGoogle();
+      UserCredential? userCredential;
+      
+      switch (provider) {
+        case 'google':
+          userCredential = await authService.signInWithGoogle();
+          break;
+        case 'apple':
+          userCredential = await authService.signInWithApple();
+          break;
+        default:
+          throw Exception('Unknown provider: $provider');
+      }
+      
+      // Ensure profile exists for OAuth users
+      if (userCredential?.user != null) {
+        final profileRepo = ref.read(profileRepositoryProvider);
+        final existingProfile = await profileRepo.getProfile();
+        
+        if (existingProfile == null) {
+          // Create profile for new OAuth user
+          final displayName = userCredential.user!.displayName ?? 
+                             userCredential.user!.email?.split('@')[0] ?? 
+                             'User';
+          
+          final profile = Profile(
+            uid: userCredential.user!.uid,
+            displayName: displayName,
+            gmcNumber: '',
+            defaultYear: DateTime.now().year.toString(),
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          );
+          
+          await profileRepo.saveProfile(profile);
+        }
+      }
       
       if (mounted) {
         context.go('/');
@@ -74,12 +110,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = 'Google Sign-In failed. Please use email/password login instead.';
+          _errorMessage = '${provider.capitalize()} Sign-In failed. Please try again.';
         });
         
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Google Sign-In error: ${e.toString()}'),
+            content: Text('${provider.capitalize()} Sign-In error: ${e.toString()}'),
             duration: const Duration(seconds: 5),
           ),
         );
@@ -92,7 +128,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
     }
   }
-  */
   
   @override
   Widget build(BuildContext context) {
@@ -233,27 +268,54 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                   ),
                   
-                  // Optional: Google sign in (commented out to prevent crashes)
-                  // Uncomment when Google Sign-In is fully configured
-                  /*
-                  const Row(
+                  // Divider
+                  const SizedBox(height: 24),
+                  Row(
                     children: [
-                      Expanded(child: Divider()),
+                      Expanded(child: Divider(color: textColor.withOpacity(0.3))),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('OR'),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'OR',
+                          style: TextStyle(
+                            color: textColor.withOpacity(0.7),
+                            fontSize: 14,
+                          ),
+                        ),
                       ),
-                      Expanded(child: Divider()),
+                      Expanded(child: Divider(color: textColor.withOpacity(0.3))),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
+                  
+                  // OAuth Sign-In Buttons
+                  // Google Sign-In
                   OutlinedButton.icon(
-                    onPressed: _isLoading ? null : _signInWithGoogle,
-                    icon: const Icon(Icons.login),
-                    label: const Text('Sign in with Google'),
+                    onPressed: _isLoading ? null : () => _signInWithOAuth('google'),
+                    icon: const Icon(Icons.login, size: 20),
+                    label: const Text('Continue with Google'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textColor,
+                      side: BorderSide(color: textColor.withOpacity(0.5)),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  */
+                  const SizedBox(height: 12),
+                  
+                  // Apple Sign-In (iOS/macOS only - hidden on web)
+                  // Note: Apple Sign-In on web requires complex Apple Developer Console setup
+                  // For now, we only show it on native platforms where it works out of the box
+                  if (!kIsWeb)
+                    OutlinedButton.icon(
+                      onPressed: _isLoading ? null : () => _signInWithOAuth('apple'),
+                      icon: const Icon(Icons.apple, size: 20),
+                      label: const Text('Continue with Apple'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textColor,
+                        side: BorderSide(color: textColor.withOpacity(0.5)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
                   
                   // Sign up link
                   TextButton(
@@ -430,4 +492,10 @@ class _MetanoiaLogo extends StatelessWidget {
   }
 }
 
-
+// Extension to capitalize first letter
+extension StringExtension on String {
+  String capitalize() {
+    if (isEmpty) return this;
+    return '${this[0].toUpperCase()}${substring(1)}';
+  }
+}

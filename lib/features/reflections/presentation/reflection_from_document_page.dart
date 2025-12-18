@@ -205,7 +205,7 @@ class _ReflectionFromDocumentPageState
     } catch (e, stack) {
       Logger.error('File processing failed', e, stack);
       if (!_isCancelled) {
-      _handleError('AI extraction failed: ${e.toString()}');
+      _handleError('Metanoia extraction failed: ${e.toString()}');
       }
     } finally {
       if (mounted) {
@@ -288,10 +288,22 @@ class _ReflectionFromDocumentPageState
               '2. Click "Get Started"\n'
               '3. Deploy storage rules\n\n'
               'For now, you can create reflections manually.';
-        } else if (errorStr.contains('network') || errorStr.contains('connection') || errorStr.contains('timeout')) {
-          errorMessage = 'Network error or timeout. Please check your internet connection and try again.';
+        } else if (errorStr.contains('timed out') || errorStr.contains('timeout')) {
+          // Use the detailed timeout message from the service if available
+          final timeoutMatch = RegExp(r'timed out after (\d+) seconds').firstMatch(e.toString());
+          if (timeoutMatch != null) {
+            errorMessage = e.toString(); // Use the detailed message from service
+          } else {
+            errorMessage = 'Upload timed out. This may be due to:\n'
+                '• Slow internet connection\n'
+                '• Large file size\n'
+                '• Network issues\n\n'
+                'Please check your connection and try again with a smaller file.';
+          }
+        } else if (errorStr.contains('network') || errorStr.contains('connection')) {
+          errorMessage = 'Network error. Please check your internet connection and try again.';
         } else {
-          errorMessage = 'AI extraction failed: ${e.toString()}';
+          errorMessage = 'Metanoia extraction failed: ${e.toString()}';
         }
         
         _handleError(errorMessage);
@@ -340,7 +352,7 @@ class _ReflectionFromDocumentPageState
   Widget build(BuildContext context) {
     if (_isProcessing) {
       return AiProcessingOverlay(
-        message: 'AI is analyzing your content...',
+        message: 'Metanoia is analyzing your content...',
         steps: const [
           'Uploading file...',
           'Extracting key information',

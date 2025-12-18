@@ -195,3 +195,11 @@ Your Metanoia app is now accessible via web browser! Users can:
 
 **The app works without any Mac/laptop connection** - everything runs on Firebase! 🚀
 
+
+
+
+
+
+
+
+

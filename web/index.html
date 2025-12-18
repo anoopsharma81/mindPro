@@ -35,7 +35,18 @@
   <meta name="twitter:description" content="Guided reflections and CPD tracking for NHS doctors">
 
   <!-- Google Sign-In Client ID (Required for Web) -->
-  <meta name="google-signin-client_id" content="1083790628363-20bq29lpdgrjr4g74dkfrn4qv2ejjsks.apps.googleusercontent.com"> 
+  <!-- IMPORTANT: Get the correct Web Client ID from Firebase Console -->
+  <!-- Steps: Firebase Console → Project Settings → General → Your apps → Web app → Copy Web Client ID -->
+  <!-- The client ID should start with: 639783242016- (your project number) -->
+  <meta name="google-signin-client_id" content="639783242016-d2vj2tl5fd3pm3jmbeqtm7uqnc21qsri.apps.googleusercontent.com"> 
+
+  <!-- Google Sign-In Platform Library (Required for Web) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  
+  <!-- Noto Fonts for better character support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- PWA / Mobile meta tags -->
   <meta name="mobile-web-app-capable" content="yes">

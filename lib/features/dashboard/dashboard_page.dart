@@ -25,6 +25,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   bool _isProcessing = false;
   bool _hasText = false;
   bool _isFocused = false;
+  String? _lastInputText; // Track the last input to validate response
   
   @override
   void initState() {
@@ -57,9 +58,21 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final inputText = text.trim();
     if (inputText.isEmpty) return;
     
+    // Clear any stale data first
+    initialReflectionDataHolder.clear();
+    
+    // Store the input text to validate the response
+    _lastInputText = inputText;
+    
     setState(() {
       _isProcessing = true;
     });
+    
+    // Log the exact input we're working with
+    Logger.info('=== CREATING REFLECTION FROM SEARCH BAR ===');
+    Logger.info('Input text (exact): "$inputText"');
+    Logger.info('Input text length: ${inputText.length}');
+    Logger.info('Input text hash: ${inputText.hashCode}');
     
     // Always ensure we have the input text to use as fallback
     String finalTitle = inputText.length > 50 ? '${inputText.substring(0, 50)}...' : inputText;
@@ -113,14 +126,65 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           
           Logger.info('Parsed - title: "$title", what: "${what?.substring(0, what.length > 50 ? 50 : what.length)}..."');
           
-          // Validate that AI response actually relates to the input
-          final responseIsRelevant = TextValidator.responseRelatesToInput(inputText, title, what);
-          Logger.info('AI response relevance check: $responseIsRelevant');
-          
-          if (!responseIsRelevant) {
-            Logger.warning('AI response appears generic/unrelated to input, using input text directly');
+          // CRITICAL: Verify this response is for the current input (not a cached/stale response)
+          if (_lastInputText != inputText) {
+            Logger.error('Input text changed during API call! Original: "$_lastInputText", Current: "$inputText"');
+            Logger.warning('Rejecting response - input mismatch');
             // Use input text as-is (already set above)
           } else {
+            // STRICT VALIDATION: Check if AI response actually relates to the input
+            final responseIsRelevant = TextValidator.responseRelatesToInput(inputText, title, what);
+            Logger.info('AI response relevance check: $responseIsRelevant');
+            
+            // Additional check: if the AI response doesn't contain any words from the input, reject it
+            bool containsInputWords = false;
+            if (what != null && inputText.isNotEmpty) {
+              final inputWords = inputText.toLowerCase().split(RegExp(r'\s+')).where((w) => w.length > 3).toSet();
+              final whatLower = what.toLowerCase();
+              containsInputWords = inputWords.any((word) => whatLower.contains(word));
+              Logger.info('AI response contains input words: $containsInputWords');
+            }
+            
+            // Check if the response is suspiciously similar to common medical cases (likely reused)
+            bool looksGeneric = false;
+            if (what != null && title != null) {
+              final genericPatterns = [
+                'amyloidosis',
+                'diarrhea',
+                'gastrointestinal',
+                'systemic disease',
+                'diagnosis of amyloidosis',
+                'patient presenting with diarrhea',
+              ];
+              final combinedText = '${title} ${what}'.toLowerCase();
+              // If input doesn't mention these but response does, it's likely generic
+              final inputLower = inputText.toLowerCase();
+              final mentionsGeneric = genericPatterns.any((pattern) => 
+                combinedText.contains(pattern) && !inputLower.contains(pattern)
+              );
+              if (mentionsGeneric) {
+                looksGeneric = true;
+                Logger.warning('AI response contains generic medical terms not in input - likely reused content');
+                Logger.warning('Generic pattern detected in: "$combinedText"');
+              }
+            }
+            
+            // Check if response is exactly the same as a known old reflection
+            final knownOldTitles = [
+              'Diagnosis of Amyloidosis in a Patient Presenting with Diarrhea',
+            ];
+            final isKnownOldReflection = knownOldTitles.contains(title);
+            if (isKnownOldReflection) {
+              Logger.error('AI returned a known old reflection! Title: "$title"');
+              Logger.error('This is likely a cached/stale response. Rejecting.');
+              looksGeneric = true;
+            }
+            
+            if (!responseIsRelevant || !containsInputWords || looksGeneric) {
+              Logger.warning('AI response appears generic/unrelated to input. Input: "$inputText", Response title: "$title", Response what: "${what?.substring(0, what.length > 100 ? 100 : what.length)}"');
+              Logger.warning('Rejecting AI response and using input text directly');
+              // Use input text as-is (already set above)
+            } else {
             // Response is relevant, use AI-generated content
             // Use AI-generated content if available and different from input
             if (title != null && title.isNotEmpty && title != inputText) {
@@ -151,7 +215,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               finalDomains = suggestedDomains.cast<int>();
             }
             
-            Logger.info('Using AI-generated title: "$finalTitle", reflection length: ${finalReflection.length}');
+              Logger.info('Using AI-generated title: "$finalTitle", reflection length: ${finalReflection.length}');
+            }
           }
         } catch (e) {
           Logger.warning('API call failed, using input text directly: $e');
@@ -163,8 +228,23 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       }
     }
     
+    // Final validation: Ensure we're using the correct input
+    if (_lastInputText != inputText) {
+      Logger.error('FINAL CHECK: Input text mismatch! Using original input instead of potentially stale data.');
+      finalTitle = inputText.length > 50 ? '${inputText.substring(0, 50)}...' : inputText;
+      finalReflection = inputText;
+    }
+    
     // Always set the data, even if API failed
     if (mounted) {
+      // CRITICAL: Clear any existing data first to prevent stale data
+      initialReflectionDataHolder.clear();
+      Logger.info('Cleared any existing initial reflection data before setting new data');
+      
+      Logger.info('Setting initial reflection data - title: "$finalTitle", reflection preview: "${finalReflection.length > 100 ? finalReflection.substring(0, 100) : finalReflection}"');
+      Logger.info('Input text used: "$inputText"');
+      
+      // Set the new data with timestamp
       initialReflectionDataHolder.setData(
         InitialReflectionData(
           title: finalTitle,
@@ -175,14 +255,21 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           domains: finalDomains,
         ),
       );
+      Logger.info('Initial reflection data set with timestamp: ${initialReflectionDataHolder.timestamp}');
       
-      context.go('/reflections/new');
+      // Small delay to ensure data is set before navigation
+      await Future.delayed(const Duration(milliseconds: 100));
+      
+      if (mounted) {
+        context.go('/reflections/new');
+      }
     }
     
     if (mounted) {
       setState(() {
         _isProcessing = false;
         _searchController.clear();
+        _lastInputText = null; // Clear after processing
       });
     }
   }
@@ -366,6 +453,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           profileAsync.when(
             data: (profile) => PopupMenuButton<String>(
               offset: const Offset(0, 50),
+              color: Colors.white, // Ensure white background
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: CircleAvatar(
@@ -390,52 +481,61 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               itemBuilder: (context) => [
                 PopupMenuItem<String>(
                   value: 'profile',
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.person,
-                        color: Colors.black,
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            profile?.displayName ?? user?.email ?? 'User',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
-                          if (user?.email != null)
+                  child: DefaultTextStyle(
+                    style: const TextStyle(
+                      color: Color(0xFF0C2F37), // Force dark text color
+                      fontSize: 16,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.person,
+                          color: Color(0xFF0C2F37), // Dark color for visibility
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                             Text(
-                              user!.email!,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black.withValues(alpha: 0.7),
+                              profile?.displayName ?? user?.email ?? 'User',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0C2F37), // Dark color for visibility
+                                fontSize: 16,
                               ),
                             ),
-                        ],
-                      ),
-                    ],
+                            if (user?.email != null)
+                              Text(
+                                user!.email!,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF0C2F37), // Dark color for visibility
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const PopupMenuDivider(),
                 PopupMenuItem<String>(
                   value: 'notifications',
+                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
                   child: Row(
                     children: [
                       const Icon(
                         Icons.notifications,
-                        color: Colors.black,
+                        color: Color(0xFF0C2F37), // Dark color for visibility
                       ),
                       const SizedBox(width: 12),
                       const Text(
                         'Notifications',
                         style: TextStyle(
                           fontWeight: FontWeight.w500,
-                          color: Colors.black,
+                          color: Color(0xFF0C2F37), // Dark color for visibility
+                          fontSize: 16,
                         ),
                       ),
                     ],
@@ -443,18 +543,20 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 ),
                 PopupMenuItem<String>(
                   value: 'settings',
+                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
                   child: Row(
                     children: [
                       const Icon(
                         Icons.settings,
-                        color: Colors.black,
+                        color: Color(0xFF0C2F37), // Dark color for visibility
                       ),
                       const SizedBox(width: 12),
                       const Text(
                         'Settings',
                         style: TextStyle(
                           fontWeight: FontWeight.w500,
-                          color: Colors.black,
+                          color: Color(0xFF0C2F37), // Dark color for visibility
+                          fontSize: 16,
                         ),
                       ),
                     ],
@@ -462,18 +564,20 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 ),
                 PopupMenuItem<String>(
                   value: 'export',
+                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
                   child: Row(
                     children: [
                       const Icon(
                         Icons.file_download,
-                        color: Colors.black,
+                        color: Color(0xFF0C2F37), // Dark color for visibility
                       ),
                       const SizedBox(width: 12),
                       const Text(
                         'Export',
                         style: TextStyle(
                           fontWeight: FontWeight.w500,
-                          color: Colors.black,
+                          color: Color(0xFF0C2F37), // Dark color for visibility
+                          fontSize: 16,
                         ),
                       ),
                     ],
@@ -495,10 +599,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 if (value == 'profile') {
                   context.go('/profile');
                 } else if (value == 'notifications') {
-                  // TODO: Implement notifications page
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Notifications coming soon')),
-                  );
+                  context.go('/notifications');
                 } else if (value == 'settings') {
                   context.go('/settings');
                 } else if (value == 'export') {
@@ -610,7 +711,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           ),
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
-                            hintText: 'Type to create a reflection with AI...',
+                            hintText: 'Type to create a reflection with Metanoia...',
                             hintStyle: TextStyle(
                               color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
                             ),

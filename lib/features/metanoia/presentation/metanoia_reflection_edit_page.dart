@@ -708,7 +708,7 @@ class _CaseNotesInputDialogState extends State<_CaseNotesInputDialog> {
               ),
               const SizedBox(height: 16),
               const Text(
-                'Enter your case notes or clinical scenario. AI will generate a structured Metanoia reflection with pattern recognition, analytical reasoning, bias filtering, learning, and retrieval plan.',
+                'Enter your case notes or clinical scenario. Metanoia will generate a structured Metanoia reflection with pattern recognition, analytical reasoning, bias filtering, learning, and retrieval plan.',
                 style: TextStyle(
                   color: Color(0xFFF5F3F0),
                   fontSize: 14,

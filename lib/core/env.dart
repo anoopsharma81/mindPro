@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Environment configuration for the Metanoia app
 class Env {
   // Firebase configuration - these should be replaced with actual values
@@ -37,8 +39,14 @@ class Env {
   
   // Helper to get the correct API URL based on environment
   static String getApiUrl() {
-    // If custom API base URL is provided, use it
+    // If custom API base URL is provided, check if it's localhost
     if (apiBaseUrl != 'https://YOUR_REGION-YOUR_PROJECT.cloudfunctions.net/api') {
+      // In release/production builds, never use localhost
+      // This ensures standalone iPhone builds work without computer connection
+      if (!kDebugMode && (apiBaseUrl.contains('localhost') || apiBaseUrl.contains('127.0.0.1'))) {
+        // Force Firebase Functions for release builds even if localhost was set
+        return 'https://europe-west2-mindclon-dev.cloudfunctions.net';
+      }
       return apiBaseUrl;
     }
     

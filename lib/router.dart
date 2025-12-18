@@ -3,9 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/reflections/presentation/reflections_list_page.dart';
 import 'features/reflections/presentation/reflection_edit_page.dart';
-import 'features/cpd/presentation/cpd_list_page.dart';
-import 'features/cpd/presentation/cpd_edit_page.dart';
-import 'features/cpd/presentation/cpd_import_page.dart';
+import 'features/collective_reflection/presentation/collective_reflection_page.dart';
 import 'features/export/export_page.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/signup_page.dart';
@@ -14,6 +12,8 @@ import 'features/settings/settings_page.dart';
 import 'features/learning_loops/presentation/learning_loop_page.dart';
 import 'features/metanoia/presentation/metanoia_reflections_list_page.dart';
 import 'features/metanoia/presentation/metanoia_reflection_edit_page.dart';
+import 'features/search/presentation/search_page.dart';
+import 'features/notifications/presentation/notifications_page.dart';
 
 GoRouter createRouter() => GoRouter(
   initialLocation: '/',
@@ -49,13 +49,12 @@ GoRouter createRouter() => GoRouter(
         reflectionId: s.pathParameters['reflectionId']!,
       ),
     ),
-    GoRoute(path: '/cpd', builder: (c, s) => const CpdListPage()),
-    GoRoute(path: '/cpd/new', builder: (c, s) => const CpdEditPage()),
-    GoRoute(path: '/cpd/import', builder: (c, s) => const CpdImportPage()),
-    GoRoute(path: '/cpd/:id', builder: (c, s) => CpdEditPage(id: s.pathParameters['id'])),
+    GoRoute(path: '/collective-reflection', builder: (c, s) => const CollectiveReflectionPage()),
     GoRoute(path: '/export', builder: (c, s) => const ExportPage()),
     GoRoute(path: '/profile', builder: (c, s) => const ProfilePage()),
     GoRoute(path: '/settings', builder: (c, s) => const SettingsPage()),
+    GoRoute(path: '/search', builder: (c, s) => const SearchPage()),
+    GoRoute(path: '/notifications', builder: (c, s) => const NotificationsPage()),
     
     // Metanoia reflection routes
     GoRoute(path: '/metanoia', builder: (c, s) => const MetanoiaReflectionsListPage()),

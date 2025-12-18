@@ -44,11 +44,26 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     
-    # Fix for nanopb header issues
+    # Fix deployment target - set minimum to 13.0 to match Flutter framework
     target.build_configurations.each do |config|
-      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)']
-      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << 'PB_FIELD_32BIT=1'
-      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << 'PB_NO_PACKED_STRUCTS=1'
+      # Set minimum deployment target to 13.0 (matches Flutter framework requirement)
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 13.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+      end
+      
+      # Fix for nanopb header issues
+      definitions = config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || ['$(inherited)']
+      # Handle both string and array formats
+      if definitions.is_a?(String)
+        definitions = definitions.split(' ').map(&:strip).reject(&:empty?)
+        definitions = ['$(inherited)'] if definitions.empty?
+      end
+      definitions = [definitions] unless definitions.is_a?(Array)
+      # Ensure $(inherited) is first
+      definitions = ['$(inherited)'] + (definitions - ['$(inherited)'])
+      definitions << 'PB_FIELD_32BIT=1' unless definitions.include?('PB_FIELD_32BIT=1')
+      definitions << 'PB_NO_PACKED_STRUCTS=1' unless definitions.include?('PB_NO_PACKED_STRUCTS=1')
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = definitions
     end
   end
   

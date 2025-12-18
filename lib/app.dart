@@ -21,6 +21,7 @@ class MetanoiaApp extends StatelessWidget {
       textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme).apply(
         bodyColor: textColor,
         displayColor: textColor,
+        fontFamilyFallback: ['Noto Sans', 'sans-serif'], // Fallback for missing characters
       ),
       inputDecorationTheme: InputDecorationTheme(
         labelStyle: const TextStyle(color: textColor),
@@ -52,6 +53,13 @@ class MetanoiaApp extends StatelessWidget {
           fontWeight: FontWeight.bold,
         ),
         contentTextStyle: TextStyle(color: textColor),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: Colors.white, // White background for popup menus
+        textStyle: const TextStyle(
+          color: Color(0xFF0C2F37), // Dark text color
+          fontSize: 16,
+        ),
       ),
     );
     return MaterialApp.router(

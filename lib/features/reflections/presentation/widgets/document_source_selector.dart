@@ -56,7 +56,7 @@ class DocumentSourceSelector extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'AI will extract and structure your reflection',
+                      'Metanoia will extract and structure your reflection',
                       style: TextStyle(
                         fontSize: 13,
                         color: const Color(0xFFF5F3F0).withOpacity(0.8),

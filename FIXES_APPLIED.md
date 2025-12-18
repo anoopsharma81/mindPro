@@ -46,7 +46,7 @@ score: j['score'] != null ? (j['score'] as num).toDouble() : null,
 
 **Fixes Applied**:
 1. ✅ Created `storage.rules` file with proper security rules
-2. ✅ Updated `firebase.json` to reference storage rules
+2. ✅ Updated firebase.json` to reference storage rules
 3. ✅ Added better error messages in the app
 4. ⏳ **NEEDS MANUAL ACTION**: Enable Storage in Firebase Console
 

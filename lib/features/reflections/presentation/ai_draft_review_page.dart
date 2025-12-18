@@ -101,7 +101,7 @@ class _AiDraftReviewPageState extends ConsumerState<AiDraftReviewPage> {
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✨ AI-generated reflection saved successfully!'),
+            content: Text('✨ Metanoia-generated reflection saved successfully!'),
             backgroundColor: Colors.green,
           ),
         );
@@ -135,7 +135,7 @@ class _AiDraftReviewPageState extends ConsumerState<AiDraftReviewPage> {
     
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Review AI Draft'),
+        title: const Text('Review Metanoia Draft'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
@@ -148,11 +148,11 @@ class _AiDraftReviewPageState extends ConsumerState<AiDraftReviewPage> {
                 builder: (context) => AlertDialog(
                   backgroundColor: Colors.white,
                   title: const Text(
-                    'About AI Extraction',
+                    'About Metanoia Extraction',
                     style: TextStyle(color: Colors.black),
                   ),
                   content: const Text(
-                    'AI has analyzed your content and created a structured reflection. '
+                    'Metanoia has analyzed your content and created a structured reflection. '
                     'Please review and edit as needed before saving. '
                     'Always check for patient-identifiable information (PHI).',
                     style: TextStyle(color: Colors.black),
@@ -194,7 +194,7 @@ class _AiDraftReviewPageState extends ConsumerState<AiDraftReviewPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'AI-Generated Draft',
+                          'Metanoia-Generated Draft',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: Colors.black,
@@ -228,7 +228,7 @@ class _AiDraftReviewPageState extends ConsumerState<AiDraftReviewPage> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Tip: Review and edit the AI-generated content. The AI made a first draft for you!',
+                      'Tip: Review and edit the Metanoia-generated content. Metanoia made a first draft for you!',
                       style: TextStyle(fontSize: 12, color: Colors.blue.shade700),
                     ),
                   ),

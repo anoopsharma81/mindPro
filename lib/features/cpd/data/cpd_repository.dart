@@ -137,6 +137,18 @@ class CpdRepository {
       await KV.setMap(_keyCpd, map);
     }
   }
+
+  /// Search CPD entries by query
+  Future<List<CpdEntry>> search(String q) async {
+    final s = q.trim().toLowerCase();
+    final all = await list();
+    if (s.isEmpty) return all;
+    return all.where((e) =>
+      e.title.toLowerCase().contains(s) ||
+      (e.notes?.toLowerCase().contains(s) ?? false) ||
+      e.type.name.toLowerCase().contains(s)
+    ).toList();
+  }
 }
 
 /// Riverpod provider for CPD repository with year scoping

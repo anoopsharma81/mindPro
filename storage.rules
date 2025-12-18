@@ -11,16 +11,16 @@ service firebase.storage {
       return request.auth != null && request.auth.uid == uid;
     }
     
-    // User uploads - only the owner can read/write their own files
+    // User uploads - owner can read/write their own files
     match /users/{userId}/{allPaths=**} {
+      // Allow owner to read/write their own files
       allow read: if isOwner(userId);
       allow write: if isOwner(userId);
     }
     
-    // Deny all other access
-    match /{allPaths=**} {
-      allow read, write: if false;
-    }
+    // Note: Firebase Functions use Admin SDK which bypasses these rules
+    // So the extract function can access files regardless of these rules
+    // These rules only apply to client-side access (Flutter app)
   }
 }
 

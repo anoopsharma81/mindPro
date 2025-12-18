@@ -1,0 +1,595 @@
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
+import '../../reflections/data/reflection_repository.dart';
+import '../../reflections/data/reflection.dart';
+import '../../../services/api_service.dart';
+import '../../../core/logger.dart';
+import '../../../shared/widgets/bottom_nav_bar.dart';
+
+enum TimeframePreset {
+  thisMonth,
+  lastMonth,
+  yearToDate,
+  last90Days,
+  custom,
+}
+
+class CollectiveReflectionPage extends ConsumerStatefulWidget {
+  const CollectiveReflectionPage({super.key});
+
+  @override
+  ConsumerState<CollectiveReflectionPage> createState() => _CollectiveReflectionPageState();
+}
+
+class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionPage> {
+  TimeframePreset _selectedPreset = TimeframePreset.thisMonth;
+  DateTime? _customStartDate;
+  DateTime? _customEndDate;
+  DateTimeRange? _customDateRange;
+  
+  List<Reflection> _reflections = [];
+  String? _collectiveReflection;
+  bool _isGenerating = false;
+  bool _isLoading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateDateRange();
+    _loadReflections();
+  }
+
+  void _updateDateRange() {
+    final now = DateTime.now();
+    switch (_selectedPreset) {
+      case TimeframePreset.thisMonth:
+        _customStartDate = DateTime(now.year, now.month, 1);
+        _customEndDate = now;
+        break;
+      case TimeframePreset.lastMonth:
+        final lastMonth = DateTime(now.year, now.month - 1, 1);
+        _customStartDate = lastMonth;
+        _customEndDate = DateTime(now.year, now.month, 0);
+        break;
+      case TimeframePreset.yearToDate:
+        _customStartDate = DateTime(now.year, 1, 1);
+        _customEndDate = now;
+        break;
+      case TimeframePreset.last90Days:
+        _customStartDate = now.subtract(const Duration(days: 90));
+        _customEndDate = now;
+        break;
+      case TimeframePreset.custom:
+        // Keep existing custom dates or set defaults
+        _customStartDate ??= DateTime(now.year, now.month, 1);
+        _customEndDate ??= now;
+        break;
+    }
+    _customDateRange = DateTimeRange(start: _customStartDate!, end: _customEndDate!);
+  }
+
+  Future<void> _loadReflections() async {
+    if (_customStartDate == null || _customEndDate == null) return;
+    
+    setState(() {
+      _isLoading = true;
+      _error = null;
+      _collectiveReflection = null;
+    });
+
+    try {
+      final repo = ref.read(reflectionRepositoryProvider);
+      final reflections = await repo.listByDateRange(
+        startDate: _customStartDate!,
+        endDate: _customEndDate!,
+      );
+      
+      setState(() {
+        _reflections = reflections;
+        _isLoading = false;
+      });
+      
+      // Auto-generate collective reflection if we have reflections
+      if (_reflections.isNotEmpty) {
+        _generateCollectiveReflection();
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to load reflections', e, stack);
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _generateCollectiveReflection() async {
+    if (_reflections.isEmpty) return;
+    
+    setState(() {
+      _isGenerating = true;
+      _error = null;
+    });
+
+    try {
+      final apiService = ApiService();
+      
+      // Prepare reflection texts
+      final reflectionTexts = _reflections.map((r) {
+        final parts = <String>[];
+        if (r.title.isNotEmpty) parts.add('Title: ${r.title}');
+        if (r.what.isNotEmpty) parts.add('What: ${r.what}');
+        if (r.soWhat.isNotEmpty) parts.add('So What: ${r.soWhat}');
+        if (r.nowWhat.isNotEmpty) parts.add('Now What: ${r.nowWhat}');
+        return parts.join('\n\n');
+      }).toList();
+      
+      // Format date range string
+      final dateRangeStr = _formatDateRange();
+      
+      // Generate collective reflection
+      final collective = await apiService.generateCollectiveReflection(
+        reflectionTexts: reflectionTexts,
+        dateRange: dateRangeStr,
+      );
+      
+      Logger.info('Received collective reflection, length: ${collective.length}');
+      
+      if (collective.isEmpty) {
+        throw Exception('Collective reflection generation returned empty result. Please try again.');
+      }
+      
+      setState(() {
+        _collectiveReflection = collective;
+        _isGenerating = false;
+      });
+    } catch (e, stack) {
+      Logger.error('Failed to generate collective reflection', e, stack);
+      setState(() {
+        _error = 'Failed to generate collective reflection: ${e.toString()}';
+        _isGenerating = false;
+      });
+    }
+  }
+
+  String _formatDateRange() {
+    if (_customStartDate == null || _customEndDate == null) return '';
+    final format = DateFormat('MMM d, yyyy');
+    return '${format.format(_customStartDate!)} - ${format.format(_customEndDate!)}';
+  }
+
+  Future<void> _selectCustomDateRange() async {
+    final now = DateTime.now();
+    final initialRange = _customDateRange ?? DateTimeRange(
+      start: DateTime(now.year, now.month, 1),
+      end: now,
+    );
+    
+    final picked = await showDateRangePicker(
+      context: context,
+      initialDateRange: initialRange,
+      firstDate: DateTime(2020),
+      lastDate: now,
+      helpText: 'Select date range',
+    );
+    
+    if (picked != null) {
+      setState(() {
+        _selectedPreset = TimeframePreset.custom;
+        _customStartDate = picked.start;
+        _customEndDate = picked.end;
+        _customDateRange = picked;
+      });
+      _loadReflections();
+    }
+  }
+
+  Future<void> _saveCollectiveReflection() async {
+    if (_collectiveReflection == null || _collectiveReflection!.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No collective reflection to save'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    try {
+      final repo = ref.read(reflectionRepositoryProvider);
+      final now = DateTime.now();
+      
+      // Create a title from the date range
+      final title = 'Collective Reflection - ${_formatDateRange()}';
+      
+      // Save as a new reflection
+      await repo.create(
+        title: title,
+        what: _collectiveReflection!,
+        soWhat: 'Generated from ${_reflections.length} reflection${_reflections.length == 1 ? '' : 's'} covering ${_formatDateRange()}',
+        nowWhat: '',
+        tags: ['collective-reflection'],
+      );
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Collective reflection saved successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        
+        // Navigate to reflections list
+        context.go('/reflections');
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to save collective reflection', e, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _exportToPDF() async {
+    if (_collectiveReflection == null || _reflections.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No collective reflection to export'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    try {
+      // Build markdown content
+      final buffer = StringBuffer();
+      buffer.writeln('# Collective Reflection');
+      buffer.writeln('');
+      buffer.writeln('**Date Range:** ${_formatDateRange()}');
+      buffer.writeln('**Number of Reflections:** ${_reflections.length}');
+      buffer.writeln('');
+      buffer.writeln('---');
+      buffer.writeln('');
+      buffer.writeln('## Collective Reflection');
+      buffer.writeln('');
+      buffer.writeln(_collectiveReflection!);
+      buffer.writeln('');
+      buffer.writeln('---');
+      buffer.writeln('');
+      buffer.writeln('## Reflections Included');
+      buffer.writeln('');
+      
+      for (var i = 0; i < _reflections.length; i++) {
+        final r = _reflections[i];
+        buffer.writeln('### ${i + 1}. ${r.title}');
+        buffer.writeln('');
+        buffer.writeln('**Date:** ${DateFormat('MMM d, yyyy').format(r.createdAt)}');
+        buffer.writeln('');
+        if (r.what.isNotEmpty) {
+          buffer.writeln('**What:** ${r.what}');
+          buffer.writeln('');
+        }
+        if (r.soWhat.isNotEmpty) {
+          buffer.writeln('**So What:** ${r.soWhat}');
+          buffer.writeln('');
+        }
+        if (r.nowWhat.isNotEmpty) {
+          buffer.writeln('**Now What:** ${r.nowWhat}');
+          buffer.writeln('');
+        }
+        buffer.writeln('');
+      }
+      
+      final content = buffer.toString();
+      final bytes = content.codeUnits.map((c) => c).toList();
+      
+      // Create a text file (can be converted to PDF by user or system)
+      final fileName = 'collective_reflection_${DateFormat('yyyy-MM-dd').format(DateTime.now())}.md';
+      
+      // Use share sheet
+      await Share.shareXFiles(
+        [XFile.fromData(
+          Uint8List.fromList(bytes),
+          name: fileName,
+          mimeType: 'text/markdown',
+        )],
+        subject: 'Collective Reflection - ${_formatDateRange()}',
+        text: 'Collective Reflection Export',
+      );
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Collective reflection exported successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to export collective reflection', e, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Export failed: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Collective Reflection'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/'),
+        ),
+        actions: [
+          if (_collectiveReflection != null && _reflections.isNotEmpty) ...[
+            IconButton(
+              icon: const Icon(Icons.save),
+              onPressed: _saveCollectiveReflection,
+              tooltip: 'Save as Reflection',
+            ),
+            IconButton(
+              icon: const Icon(Icons.share),
+              onPressed: _exportToPDF,
+              tooltip: 'Export',
+            ),
+          ],
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Timeframe selector
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Select Timeframe',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    // Preset buttons
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _buildPresetButton('This Month', TimeframePreset.thisMonth),
+                        _buildPresetButton('Last Month', TimeframePreset.lastMonth),
+                        _buildPresetButton('Year to Date', TimeframePreset.yearToDate),
+                        _buildPresetButton('Last 90 Days', TimeframePreset.last90Days),
+                        _buildPresetButton('Custom Range', TimeframePreset.custom),
+                      ],
+                    ),
+                    
+                    const SizedBox(height: 16),
+                    
+                    // Date range display
+                    if (_customStartDate != null && _customEndDate != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.calendar_today, color: Colors.blue.shade700, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _formatDateRange(),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.blue.shade700,
+                                ),
+                              ),
+                            ),
+                            if (_selectedPreset == TimeframePreset.custom)
+                              TextButton(
+                                onPressed: _selectCustomDateRange,
+                                child: const Text('Change'),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            
+            const SizedBox(height: 16),
+            
+            // Reflections count
+            if (!_isLoading && _reflections.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.description, color: Colors.green.shade700, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${_reflections.length} reflection${_reflections.length == 1 ? '' : 's'} found',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: Colors.green.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            
+            // Loading state
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            
+            // Error state
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, color: Colors.red.shade700),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _error!,
+                        style: TextStyle(color: Colors.red.shade700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            
+            // Empty state
+            if (!_isLoading && _error == null && _reflections.isEmpty) ...[
+              const SizedBox(height: 32),
+              Center(
+                child: Column(
+                  children: [
+                    Icon(Icons.inbox_outlined, size: 64, color: Colors.grey.shade400),
+                    const SizedBox(height: 16),
+                    Text(
+                      'No reflections found',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Try selecting a different date range',
+                      style: TextStyle(color: Colors.grey.shade500),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            
+            // Generating state
+            if (_isGenerating) ...[
+              const SizedBox(height: 24),
+              const Center(
+                child: Column(
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Generating collective reflection...'),
+                  ],
+                ),
+              ),
+            ],
+            
+            // Collective reflection display
+            if (_collectiveReflection != null && !_isGenerating) ...[
+              const SizedBox(height: 24),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.auto_awesome, color: Colors.purple.shade700),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Collective Reflection',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        _collectiveReflection!,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.6,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+      bottomNavigationBar: const BottomNavBar(),
+    );
+  }
+
+  Widget _buildPresetButton(String label, TimeframePreset preset) {
+    final isSelected = _selectedPreset == preset;
+    return OutlinedButton(
+      onPressed: () {
+        setState(() {
+          _selectedPreset = preset;
+        });
+        _updateDateRange();
+        _loadReflections();
+      },
+      style: OutlinedButton.styleFrom(
+        backgroundColor: isSelected ? Colors.blue.shade50 : null,
+        side: BorderSide(
+          color: isSelected ? Colors.blue : Colors.grey.shade300,
+          width: isSelected ? 2 : 1,
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: isSelected ? Colors.blue.shade700 : Colors.grey.shade700,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+    );
+  }
+}
+

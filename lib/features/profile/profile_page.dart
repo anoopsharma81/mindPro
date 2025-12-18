@@ -70,6 +70,23 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final profileAsync = ref.watch(currentProfileProvider);
     final availableYears = ref.watch(availableYearsProvider);
     
+    // Initialize controllers when profile loads
+    profileAsync.whenData((profile) {
+      if (profile != null && !_isEditing) {
+        // Only update if values are different to avoid unnecessary rebuilds
+        if (_displayNameController.text != profile.displayName) {
+          _displayNameController.text = profile.displayName;
+        }
+        if (_gmcNumberController.text != profile.gmcNumber) {
+          _gmcNumberController.text = profile.gmcNumber;
+        }
+      } else if (profile == null && !_isEditing) {
+        // Clear controllers if no profile
+        _displayNameController.clear();
+        _gmcNumberController.clear();
+      }
+    });
+    
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile'),
@@ -81,16 +98,38 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           if (!_isEditing)
             IconButton(
               icon: const Icon(Icons.edit),
-              onPressed: () => setState(() => _isEditing = true),
+              onPressed: () {
+                // Initialize controllers before entering edit mode
+                profileAsync.whenData((profile) {
+                  if (profile != null) {
+                    _displayNameController.text = profile.displayName;
+                    _gmcNumberController.text = profile.gmcNumber;
+                  }
+                });
+                setState(() => _isEditing = true);
+              },
+            ),
+          if (_isEditing)
+            IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                // Reset to profile values when canceling
+                profileAsync.whenData((profile) {
+                  if (profile != null) {
+                    _displayNameController.text = profile.displayName;
+                    _gmcNumberController.text = profile.gmcNumber;
+                  } else {
+                    _displayNameController.clear();
+                    _gmcNumberController.clear();
+                  }
+                });
+                setState(() => _isEditing = false);
+              },
             ),
         ],
       ),
       body: profileAsync.when(
         data: (profile) {
-          if (profile != null && !_isEditing) {
-            _displayNameController.text = profile.displayName;
-            _gmcNumberController.text = profile.gmcNumber;
-          }
           
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -99,6 +138,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               children: [
                 // Profile section
                 Card(
+                  color: Colors.white, // White background for card
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -106,32 +146,92 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       children: [
                         Text(
                           'Clinician Information',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: Colors.black87,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         
                         // Display name
-                        TextField(
-                          controller: _displayNameController,
-                          decoration: const InputDecoration(
-                            labelText: 'Full Name',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.person),
-                          ),
-                          enabled: _isEditing,
-                        ),
+                        _isEditing
+                          ? TextField(
+                              controller: _displayNameController,
+                              style: const TextStyle(color: Colors.black87),
+                              decoration: InputDecoration(
+                                labelText: 'Full Name',
+                                labelStyle: const TextStyle(color: Colors.black54),
+                                border: const OutlineInputBorder(),
+                                prefixIcon: const Icon(Icons.person, color: Colors.black54),
+                                enabledBorder: const OutlineInputBorder(
+                                  borderSide: BorderSide(color: Colors.black26),
+                                ),
+                                focusedBorder: const OutlineInputBorder(
+                                  borderSide: BorderSide(color: Colors.black54),
+                                ),
+                              ),
+                            )
+                          : ListTile(
+                              leading: const Icon(Icons.person, color: Colors.black87),
+                              title: const Text(
+                                'Full Name',
+                                style: TextStyle(
+                                  color: Colors.black54,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              subtitle: Text(
+                                _displayNameController.text.isEmpty 
+                                  ? 'Not set' 
+                                  : _displayNameController.text,
+                                style: const TextStyle(
+                                  color: Colors.black87,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                            ),
                         const SizedBox(height: 16),
                         
                         // GMC number
-                        TextField(
-                          controller: _gmcNumberController,
-                          decoration: const InputDecoration(
-                            labelText: 'GMC Number',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.badge),
-                          ),
-                          enabled: _isEditing,
-                        ),
+                        _isEditing
+                          ? TextField(
+                              controller: _gmcNumberController,
+                              style: const TextStyle(color: Colors.black87),
+                              decoration: InputDecoration(
+                                labelText: 'GMC Number',
+                                labelStyle: const TextStyle(color: Colors.black54),
+                                border: const OutlineInputBorder(),
+                                prefixIcon: const Icon(Icons.badge, color: Colors.black54),
+                                enabledBorder: const OutlineInputBorder(
+                                  borderSide: BorderSide(color: Colors.black26),
+                                ),
+                                focusedBorder: const OutlineInputBorder(
+                                  borderSide: BorderSide(color: Colors.black54),
+                                ),
+                              ),
+                            )
+                          : ListTile(
+                              leading: const Icon(Icons.badge, color: Colors.black87),
+                              title: const Text(
+                                'GMC Number',
+                                style: TextStyle(
+                                  color: Colors.black54,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              subtitle: Text(
+                                _gmcNumberController.text.isEmpty 
+                                  ? 'Not set' 
+                                  : _gmcNumberController.text,
+                                style: const TextStyle(
+                                  color: Colors.black87,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                            ),
                         const SizedBox(height: 16),
                         
                         // Default year
@@ -139,19 +239,19 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           ListTile(
                             leading: const Icon(
                               Icons.calendar_today,
-                              color: Color(0xFFF5F3F0),
+                              color: Colors.black87,
                             ),
                             title: const Text(
                               'Default Year',
                               style: TextStyle(
-                                color: Color(0xFFF5F3F0),
+                                color: Colors.black87,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                             subtitle: Text(
                               profile.defaultYear,
-                              style: TextStyle(
-                                color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
+                              style: const TextStyle(
+                                color: Colors.black54,
                               ),
                             ),
                             contentPadding: EdgeInsets.zero,
@@ -164,19 +264,40 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             children: [
                               Expanded(
                                 child: OutlinedButton(
-                                  onPressed: () => setState(() => _isEditing = false),
-                                  child: const Text('Cancel'),
+                                  onPressed: () {
+                                    // Reset to profile values when canceling
+                                    if (profile != null) {
+                                      _displayNameController.text = profile.displayName;
+                                      _gmcNumberController.text = profile.gmcNumber;
+                                    } else {
+                                      _displayNameController.clear();
+                                      _gmcNumberController.clear();
+                                    }
+                                    setState(() => _isEditing = false);
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.black87,
+                                    side: const BorderSide(color: Colors.black54),
+                                  ),
+                                  child: const Text('Cancel', style: TextStyle(color: Colors.black87)),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: FilledButton(
                                   onPressed: _isSaving ? null : _saveProfile,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFF0C2F37),
+                                    foregroundColor: Colors.white,
+                                  ),
                                   child: _isSaving
                                     ? const SizedBox(
                                         height: 16,
                                         width: 16,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
                                       )
                                     : const Text('Save'),
                                 ),
@@ -192,6 +313,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 
                 // Years section
                 Card(
+                  color: Colors.white, // White background for card
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -201,7 +323,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           children: [
                             Text(
                               'Appraisal Years',
-                              style: Theme.of(context).textTheme.titleLarge,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Colors.black87,
+                              ),
                             ),
                             const Spacer(),
                             IconButton(
@@ -214,28 +338,28 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         
                         availableYears.when(
                           data: (years) => years.isEmpty
-                            ? Text(
+                            ? const Text(
                                 'No years configured yet',
                                 style: TextStyle(
-                                  color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
+                                  color: Colors.black54,
                                 ),
                               )
                             : Column(
                                 children: years.map((year) => ListTile(
                                   leading: const Icon(
                                     Icons.event,
-                                    color: Color(0xFFF5F3F0),
+                                    color: Colors.black87,
                                   ),
                                   title: Text(
                                     year,
                                     style: const TextStyle(
-                                      color: Color(0xFFF5F3F0),
+                                      color: Colors.black87,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                   trailing: const Icon(
                                     Icons.chevron_right,
-                                    color: Color(0xFFF5F3F0),
+                                    color: Colors.black87,
                                   ),
                                   onTap: () => _editYear(context, year),
                                   contentPadding: EdgeInsets.zero,

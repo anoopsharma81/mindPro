@@ -44,7 +44,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               '• Your reflections (What/So What/Now What)\n'
               '• Your CPD activities (title, hours, dates, notes)\n'
               '• Year configurations (specialty, organisation, appraiser details)\n'
-              '• Quality scores and ratings (if using AI features)\n'
+              '• Quality scores and ratings (if using Metanoia features)\n'
               '• Authentication data (email, encrypted password)',
             ),
             
@@ -64,7 +64,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               'How We Use Your Data',
               '• To provide the appraisal portfolio service\n'
               '• To generate exports for NHS appraisal\n'
-              '• To improve reflection quality (AI features, if used)\n'
+              '• To improve reflection quality (Metanoia features, if used)\n'
               '• To sync across your devices\n'
               '• To maintain backup and recovery capabilities',
             ),
@@ -84,7 +84,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               'Data Sharing',
               'We DO NOT share your data with third parties, except:\n'
               '• Google Cloud Platform (infrastructure provider)\n'
-              '• OpenAI (if using AI improvement features - prompts only, no identifiers)\n\n'
+              '• OpenAI (if using Metanoia improvement features - prompts only, no identifiers)\n\n'
               'Your reflections and CPD data are NEVER shared with:\n'
               '• Your employer or Trust\n'
               '• The GMC\n'
