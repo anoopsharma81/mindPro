@@ -35,6 +35,16 @@ service cloud.firestore {
           allow read, write: if isOwner(uid); 
         }
       }
+      
+      // Collective Reflections - scoped to user (not year-based)
+      // Allow list on the collection (for queries)
+      match /collective_reflections/{document=**} {
+        allow list: if isOwner(uid);
+      }
+      // Allow read, write on individual documents
+      match /collective_reflections/{crid} { 
+        allow read, write: if isOwner(uid); 
+      }
     }
     
     // Learning Loops - users can only access their own

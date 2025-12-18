@@ -4,6 +4,7 @@ import 'features/dashboard/dashboard_page.dart';
 import 'features/reflections/presentation/reflections_list_page.dart';
 import 'features/reflections/presentation/reflection_edit_page.dart';
 import 'features/collective_reflection/presentation/collective_reflection_page.dart';
+import 'features/collective_reflection/presentation/saved_collective_reflections_page.dart';
 import 'features/export/export_page.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/signup_page.dart';
@@ -50,6 +51,7 @@ GoRouter createRouter() => GoRouter(
       ),
     ),
     GoRoute(path: '/collective-reflection', builder: (c, s) => const CollectiveReflectionPage()),
+    GoRoute(path: '/collective-reflection/saved', builder: (c, s) => const SavedCollectiveReflectionsPage()),
     GoRoute(path: '/export', builder: (c, s) => const ExportPage()),
     GoRoute(path: '/profile', builder: (c, s) => const ProfilePage()),
     GoRoute(path: '/settings', builder: (c, s) => const SettingsPage()),

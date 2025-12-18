@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 import '../../reflections/data/reflection_repository.dart';
 import '../../reflections/data/reflection.dart';
+import '../data/collective_reflection_repository.dart';
 import '../../../services/api_service.dart';
 import '../../../core/logger.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
@@ -27,7 +28,7 @@ class CollectiveReflectionPage extends ConsumerStatefulWidget {
 }
 
 class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionPage> {
-  TimeframePreset _selectedPreset = TimeframePreset.thisMonth;
+  TimeframePreset _selectedPreset = TimeframePreset.custom;
   DateTime? _customStartDate;
   DateTime? _customEndDate;
   DateTimeRange? _customDateRange;
@@ -36,13 +37,14 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
   String? _collectiveReflection;
   bool _isGenerating = false;
   bool _isLoading = false;
+  bool _hasLoadedReflections = false; // Track if reflections have been loaded at least once
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _updateDateRange();
-    _loadReflections();
+    // Don't auto-load reflections - user will select timeframe and click Generate
   }
 
   void _updateDateRange() {
@@ -93,17 +95,16 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
       setState(() {
         _reflections = reflections;
         _isLoading = false;
+        _hasLoadedReflections = true; // Mark that we've attempted to load reflections
       });
       
-      // Auto-generate collective reflection if we have reflections
-      if (_reflections.isNotEmpty) {
-        _generateCollectiveReflection();
-      }
+      // Don't auto-generate - user must click Generate button
     } catch (e, stack) {
       Logger.error('Failed to load reflections', e, stack);
       setState(() {
         _error = e.toString();
         _isLoading = false;
+        _hasLoadedReflections = true; // Mark that we've attempted to load reflections
       });
     }
   }
@@ -201,19 +202,18 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
     }
 
     try {
-      final repo = ref.read(reflectionRepositoryProvider);
-      final now = DateTime.now();
+      final repo = ref.read(collectiveReflectionRepositoryProvider);
       
       // Create a title from the date range
       final title = 'Collective Reflection - ${_formatDateRange()}';
       
-      // Save as a new reflection
+      // Save to collective reflections repository
       await repo.create(
         title: title,
-        what: _collectiveReflection!,
-        soWhat: 'Generated from ${_reflections.length} reflection${_reflections.length == 1 ? '' : 's'} covering ${_formatDateRange()}',
-        nowWhat: '',
-        tags: ['collective-reflection'],
+        content: _collectiveReflection!,
+        dateRange: _formatDateRange(),
+        reflectionCount: _reflections.length,
+        reflectionIds: _reflections.map((r) => r.id).toList(),
       );
       
       if (mounted) {
@@ -224,8 +224,8 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
           ),
         );
         
-        // Navigate to reflections list
-        context.go('/reflections');
+        // Navigate to saved collective reflections list
+        context.go('/collective-reflection/saved');
       }
     } catch (e, stack) {
       Logger.error('Failed to save collective reflection', e, stack);
@@ -339,11 +339,16 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
           onPressed: () => context.go('/'),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.folder),
+            onPressed: () => context.go('/collective-reflection/saved'),
+            tooltip: 'View Saved',
+          ),
           if (_collectiveReflection != null && _reflections.isNotEmpty) ...[
             IconButton(
               icon: const Icon(Icons.save),
               onPressed: _saveCollectiveReflection,
-              tooltip: 'Save as Reflection',
+              tooltip: 'Save Collective Reflection',
             ),
             IconButton(
               icon: const Icon(Icons.share),
@@ -379,11 +384,11 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        _buildPresetButton('Custom Range', TimeframePreset.custom),
                         _buildPresetButton('This Month', TimeframePreset.thisMonth),
                         _buildPresetButton('Last Month', TimeframePreset.lastMonth),
                         _buildPresetButton('Year to Date', TimeframePreset.yearToDate),
                         _buildPresetButton('Last 90 Days', TimeframePreset.last90Days),
-                        _buildPresetButton('Custom Range', TimeframePreset.custom),
                       ],
                     ),
                     
@@ -426,8 +431,8 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
             
             const SizedBox(height: 16),
             
-            // Reflections count
-            if (!_isLoading && _reflections.isNotEmpty)
+            // Reflections count and Generate button
+            if (!_isLoading && _reflections.isNotEmpty) ...[
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -438,16 +443,34 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
                   children: [
                     Icon(Icons.description, color: Colors.green.shade700, size: 20),
                     const SizedBox(width: 8),
-                    Text(
-                      '${_reflections.length} reflection${_reflections.length == 1 ? '' : 's'} found',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        color: Colors.green.shade700,
+                    Expanded(
+                      child: Text(
+                        '${_reflections.length} reflection${_reflections.length == 1 ? '' : 's'} found',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: Colors.green.shade700,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              if (_collectiveReflection == null && !_isGenerating)
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _generateCollectiveReflection,
+                    icon: const Icon(Icons.auto_awesome),
+                    label: const Text('Generate Collective Reflection'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      backgroundColor: Colors.purple.shade700,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+            ],
             
             // Loading state
             if (_isLoading)
@@ -481,8 +504,8 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
               ),
             ],
             
-            // Empty state
-            if (!_isLoading && _error == null && _reflections.isEmpty) ...[
+            // Empty state - only show if reflections have been loaded at least once
+            if (!_isLoading && _error == null && _reflections.isEmpty && _hasLoadedReflections) ...[
               const SizedBox(height: 32),
               Center(
                 child: Column(
@@ -499,6 +522,31 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
                     Text(
                       'Try selecting a different date range',
                       style: TextStyle(color: Colors.grey.shade500),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            
+            // Initial state - show when no date range has been selected yet
+            if (!_isLoading && _error == null && !_hasLoadedReflections) ...[
+              const SizedBox(height: 32),
+              Center(
+                child: Column(
+                  children: [
+                    Icon(Icons.calendar_today_outlined, size: 64, color: Colors.blue.shade300),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Select a date range',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Choose a timeframe above to find reflections',
+                      style: TextStyle(color: Colors.grey.shade500),
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
@@ -571,9 +619,10 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
       onPressed: () {
         setState(() {
           _selectedPreset = preset;
+          _collectiveReflection = null; // Clear existing reflection when changing timeframe
         });
         _updateDateRange();
-        _loadReflections();
+        _loadReflections(); // This will set _hasLoadedReflections = true
       },
       style: OutlinedButton.styleFrom(
         backgroundColor: isSelected ? Colors.blue.shade50 : null,

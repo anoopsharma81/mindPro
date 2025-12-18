@@ -31,6 +31,11 @@ class FirestoreService {
     return yearsCollection.doc(year).collection('cpd');
   }
   
+  /// Get reference to user's collective reflections collection
+  CollectionReference<Map<String, dynamic>> collectiveReflectionsFor() {
+    return profileDoc.collection('collective_reflections');
+  }
+  
   /// Create or update a document
   Future<void> setDocument(
     DocumentReference<Map<String, dynamic>> ref,

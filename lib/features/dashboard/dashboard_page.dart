@@ -11,6 +11,8 @@ import '../reflections/presentation/reflection_edit_page.dart';
 import '../../services/api_service.dart';
 import '../../core/logger.dart';
 import '../../common/utils/text_validator.dart';
+import '../collective_reflection/data/collective_reflection_repository.dart';
+import '../collective_reflection/data/collective_reflection.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -26,6 +28,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   bool _hasText = false;
   bool _isFocused = false;
   String? _lastInputText; // Track the last input to validate response
+  
+  List<CollectiveReflection> _recentCollectiveReflections = [];
+  bool _isLoadingCollectiveReflections = false;
   
   @override
   void initState() {
@@ -45,6 +50,31 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         });
       }
     });
+  }
+  
+  Future<void> _loadRecentCollectiveReflections() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingCollectiveReflections = true;
+    });
+    
+    try {
+      final repo = ref.read(collectiveReflectionRepositoryProvider);
+      final allReflections = await repo.list();
+      if (mounted) {
+        setState(() {
+          _recentCollectiveReflections = allReflections.take(3).toList(); // Show up to 3 most recent
+          _isLoadingCollectiveReflections = false;
+        });
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to load recent collective reflections', e, stack);
+      if (mounted) {
+        setState(() {
+          _isLoadingCollectiveReflections = false;
+        });
+      }
+    }
   }
   
   @override
@@ -434,6 +464,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final user = ref.watch(currentUserProvider);
     final profileAsync = ref.watch(currentProfileProvider);
     
+    // Load recent collective reflections on first build
+    if (!_isLoadingCollectiveReflections && _recentCollectiveReflections.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadRecentCollectiveReflections();
+      });
+    }
+    
     // Update selected year when profile loads
     ref.listen(currentProfileProvider, (previous, next) {
       next.whenData((profile) {
@@ -645,6 +682,114 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Recent Collective Reflections Section
+            if (!_isLoadingCollectiveReflections && _recentCollectiveReflections.isNotEmpty) ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Recent Collective Reflections',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: const Color(0xFFF5F3F0),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => context.go('/collective-reflection/saved'),
+                          child: Text(
+                            'View All',
+                            style: TextStyle(color: Colors.blue.shade300),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 120,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _recentCollectiveReflections.length,
+                        itemBuilder: (context, index) {
+                          final cr = _recentCollectiveReflections[index];
+                          return Container(
+                            width: 200,
+                            margin: const EdgeInsets.only(right: 12),
+                            child: Card(
+                              color: const Color(0xFF1A3A42),
+                              child: InkWell(
+                                onTap: () => context.go('/collective-reflection/saved'),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(8),
+                                            decoration: BoxDecoration(
+                                              color: Colors.blue.withValues(alpha: 0.2),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: const Icon(
+                                              Icons.people,
+                                              color: Colors.blue,
+                                              size: 20,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              cr.title.length > 20
+                                                  ? '${cr.title.substring(0, 20)}...'
+                                                  : cr.title,
+                                              style: const TextStyle(
+                                                color: Color(0xFFF5F3F0),
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 14,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        cr.dateRange,
+                                        style: TextStyle(
+                                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${cr.reflectionCount} reflection${cr.reflectionCount == 1 ? '' : 's'}',
+                                        style: TextStyle(
+                                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ],
             // Center search bar vertically with greeting above
             Expanded(
               child: Center(
