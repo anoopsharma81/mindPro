@@ -1,4 +1,3 @@
-import 'package:uuid/uuid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../common/storage/storage.dart';
 import '../../../services/firestore_service.dart';
@@ -6,7 +5,6 @@ import '../../../core/logger.dart';
 import '../../../metanoia_reflection_schema.dart';
 
 const _key = 'metanoia_reflections';
-const _uuid = Uuid();
 
 class MetanoiaReflectionRepository {
   final FirestoreService _firestore = FirestoreService();

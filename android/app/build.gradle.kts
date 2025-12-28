@@ -34,6 +34,20 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "version"
+    productFlavors {
+        create("production") {
+            dimension = "version"
+            applicationId = "com.metanoia.flutter"
+            resValue("string", "app_name", "Metanoia")
+        }
+        create("development") {
+            dimension = "version"
+            applicationId = "com.metanoia.flutter.dev"
+            resValue("string", "app_name", "Metanoia Dev")
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

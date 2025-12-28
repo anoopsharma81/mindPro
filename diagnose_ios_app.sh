@@ -81,3 +81,4 @@ echo "   open ios/Runner.xcworkspace"
 echo "   Then: Window → Devices and Simulators → Select iPhone → View Device Logs"
 
 
+

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:cross_file/cross_file.dart';
 import '../../reflections/data/reflection_repository.dart';
 import '../../reflections/data/reflection.dart';
 import '../data/collective_reflection_repository.dart';

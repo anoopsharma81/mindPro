@@ -2,7 +2,6 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../services/firestore_service.dart';
-import '../../../features/auth/auth_provider.dart';
 import '../../../core/logger.dart';
 import 'learning_loop.dart';
 

@@ -2,7 +2,6 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:file_saver/file_saver.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:cross_file/cross_file.dart';
 import '../reflections/data/reflection_repository.dart';
 import '../cpd/data/cpd_repository.dart';
 import '../profile/profile_model.dart';

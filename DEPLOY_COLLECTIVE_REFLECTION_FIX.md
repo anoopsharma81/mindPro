@@ -90,3 +90,4 @@ After successful deployment:
 - **Secrets Required**: `OPENAI_API_KEY`
 - **Model**: GPT-4o-mini
 
+

@@ -50,3 +50,4 @@ If deployment fails:
 4. Check function logs: `firebase functions:log --only generateCollectiveReflection`
 
 
+

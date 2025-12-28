@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../services/search_service.dart';
 import '../models/search_result.dart';
-import '../../reflections/data/reflection.dart';
 import '../../../common/widgets/empty_state.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
 

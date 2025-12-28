@@ -16,7 +16,7 @@ void main() {
 
       // Check for title
       expect(find.text('Metanoia'), findsOneWidget);
-      expect(find.text('NHS Appraisal Assistant'), findsOneWidget);
+      expect(find.text('Reflective intelligence'), findsOneWidget);
 
       // Check for form fields
       expect(find.byType(TextFormField), findsNWidgets(2)); // Email and password
