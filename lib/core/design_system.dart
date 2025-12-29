@@ -327,7 +327,7 @@ class MetanoiaDesignSystem {
   );
   
   /// Card Styles
-  static CardTheme get cardTheme => CardTheme(
+  static CardThemeData get cardTheme => CardThemeData(
     color: surfaceDark.withOpacity(0.1),
     elevation: 0,
     shape: RoundedRectangleBorder(
