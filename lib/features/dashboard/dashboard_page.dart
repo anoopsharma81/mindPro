@@ -923,7 +923,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           SizedBox(height: MetanoiaDesignSystem.spacingMD),
                           _buildSecondaryActionLink(
                             context,
-                            text: 'Explore cognitive graph',
+                            text: 'Explore Learning Graph',
                             onTap: () => context.go('/cognitive-graph'),
                           ),
                         ],

@@ -92,7 +92,7 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
     return GradientScaffold(
       appBar: AppBar(
         title: Text(
-          'Cognitive Graph',
+          'Learning Graph',
           style: MetanoiaDesignSystem.titleLarge.copyWith(
             color: MetanoiaDesignSystem.textPrimary,
             fontWeight: MetanoiaDesignSystem.bold,
@@ -179,7 +179,7 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                             ),
                             SizedBox(height: MetanoiaDesignSystem.spacingSM),
                             Text(
-                              'Create reflections to see your cognitive graph',
+                              'Create reflections to see your learning graph',
                               style: MetanoiaDesignSystem.bodyMedium.copyWith(
                                 color: MetanoiaDesignSystem.textSecondary,
                               ),
