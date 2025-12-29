@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/design_system.dart';
-import 'gradient_scaffold.dart';
+import 'gradient_background.dart';
 
 /// Custom date range picker matching Figma design
 class CustomDateRangePicker extends StatefulWidget {
@@ -112,7 +112,8 @@ class _CustomDateRangePickerState extends State<CustomDateRangePicker> {
     // Convert weekday: 1=Monday -> 1, 7=Sunday -> 0
     final firstWeekday = firstDayOfMonth.weekday == 7 ? 0 : firstDayOfMonth.weekday;
 
-    return GradientScaffold(
+    return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: Icon(
@@ -131,7 +132,8 @@ class _CustomDateRangePickerState extends State<CustomDateRangePicker> {
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: Padding(
+      body: GradientBackground(
+        child: Padding(
           padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
           child: Column(
             children: [
@@ -310,6 +312,7 @@ class _CustomDateRangePickerState extends State<CustomDateRangePicker> {
             ],
           ),
         ),
+      ),
     );
   }
 
