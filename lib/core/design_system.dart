@@ -46,6 +46,8 @@ class MetanoiaDesignSystem {
   
   /// Accent Colors
   static const Color accent = Color(0xFF008b8b); // Teal accent
+  static const Color accentTeal = Color(0xFF20B2AA); // Light Sea Green - Teal accent
+  static const Color accentBlue = Color(0xFF4A90E2); // Blue accent
   static const Color accentSecondary = Color(0xFF9C27B0); // Purple for AI features
   static const Color accentTertiary = Color(0xFF2196F3); // Blue for AI features
   
@@ -53,6 +55,9 @@ class MetanoiaDesignSystem {
   static const Color success = Color(0xFF059669); // Green
   static const Color warning = Color(0xFFD97706); // Amber
   static const Color error = Color(0xFFDC2626); // Red
+  static const Color semanticError = Color(0xFFDC2626); // Red (alias for consistency)
+  static const Color semanticSuccess = Color(0xFF059669); // Green (alias)
+  static const Color semanticWarning = Color(0xFFD97706); // Amber (alias)
   static const Color info = Color(0xFF2196F3); // Blue
   
   /// Border Colors
