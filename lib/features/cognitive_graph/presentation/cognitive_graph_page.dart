@@ -645,7 +645,7 @@ class _LearningNetworkGraphState extends State<LearningNetworkGraph> with Single
 
   Widget _buildSelectedNodePanel(GraphNode node) {
     final reflection = node.reflection;
-    final dateFormat = DateFormat('d MMM yyyy', 'en_GB');
+    final dateFormat = DateFormat('MMM d, yyyy');
 
     return Container(
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
