@@ -16,6 +16,7 @@ import 'features/metanoia/presentation/metanoia_reflections_list_page.dart';
 import 'features/metanoia/presentation/metanoia_reflection_edit_page.dart';
 import 'features/search/presentation/search_page.dart';
 import 'features/notifications/presentation/notifications_page.dart';
+import 'features/cognitive_graph/presentation/cognitive_graph_page.dart';
 
 GoRouter createRouter() => GoRouter(
   initialLocation: '/',
@@ -59,6 +60,7 @@ GoRouter createRouter() => GoRouter(
     GoRoute(path: '/settings', builder: (c, s) => const SettingsPage()),
     GoRoute(path: '/search', builder: (c, s) => const SearchPage()),
     GoRoute(path: '/notifications', builder: (c, s) => const NotificationsPage()),
+    GoRoute(path: '/cognitive-graph', builder: (c, s) => const CognitiveGraphPage()),
     
     // Metanoia reflection routes
     GoRoute(path: '/metanoia', builder: (c, s) => const MetanoiaReflectionsListPage()),

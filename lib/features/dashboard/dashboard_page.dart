@@ -924,15 +924,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           _buildSecondaryActionLink(
                             context,
                             text: 'Explore cognitive graph',
-                            onTap: () {
-                              // TODO: Navigate to cognitive graph when implemented
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Cognitive graph coming soon'),
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            },
+                            onTap: () => context.go('/cognitive-graph'),
                           ),
                         ],
                       ),
