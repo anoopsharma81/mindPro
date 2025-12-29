@@ -351,26 +351,10 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
   @override
   void initState() {
     super.initState();
-    _initializeNodes();
-  }
-
-  void _initializeNodes() {
-    // Initialize nodes in a circular layout
-    final centerX = 200.0; // Will be adjusted to actual width
-    final centerY = 200.0; // Will be adjusted to actual height
-    final radius = 120.0;
-
+    // Initialize with empty positions, will be set in build with LayoutBuilder
     _nodePositions = List.generate(
       widget.reflections.length,
-      (index) {
-        final angle = (2 * math.pi * index) / widget.reflections.length;
-        return NodePosition(
-          offset: Offset(
-            centerX + radius * math.cos(angle),
-            centerY + radius * math.sin(angle),
-          ),
-        );
-      },
+      (index) => NodePosition(offset: Offset.zero),
     );
   }
 
@@ -395,9 +379,8 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
         final centerY = constraints.maxHeight / 2;
         final radius = math.min(constraints.maxWidth, constraints.maxHeight) * 0.35;
 
-        // Update positions if needed
-        if (_nodePositions.length > 0 &&
-            (_nodePositions[0].offset.dx < 100 || _nodePositions[0].offset.dy < 100)) {
+        // Initialize positions if not set (first build)
+        if (_nodePositions.isEmpty || _nodePositions[0].offset == Offset.zero) {
           _initializeNodesWithConstraints(centerX, centerY, radius);
         }
 
