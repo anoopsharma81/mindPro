@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../core/design_system.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
@@ -52,41 +54,51 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
     }
   }
 
-  // Calculate connections between reflections based on shared tags/domains
-  List<Connection> _calculateConnections() {
-    final connections = <Connection>[];
+  // Calculate edges with strength based on shared tags/domains
+  List<GraphEdge> _calculateEdges() {
+    final edges = <GraphEdge>[];
     for (int i = 0; i < _reflections.length; i++) {
       for (int j = i + 1; j < _reflections.length; j++) {
         final r1 = _reflections[i];
         final r2 = _reflections[j];
         
-        // Connect if they share tags or domains
-        bool hasSharedTag = r1.tags.any((tag) => r2.tags.contains(tag));
-        bool hasSharedDomain = false;
+        // Check for shared tags
+        final sharedTags = r1.tags.where((tag) => r2.tags.contains(tag)).length;
+        
+        // Check for shared domains
+        int sharedDomains = 0;
         if (r1.domains != null && r2.domains != null) {
-          hasSharedDomain = r1.domains!.any((domain) => r2.domains!.contains(domain));
+          sharedDomains = r1.domains!.where((domain) => r2.domains!.contains(domain)).length;
         }
         
-        if (hasSharedTag || hasSharedDomain) {
-          connections.add(Connection(i, j));
+        final strength = sharedTags + sharedDomains;
+        
+        if (strength > 0) {
+          edges.add(GraphEdge(sourceIndex: i, targetIndex: j, strength: strength));
         }
       }
     }
-    return connections;
+    return edges;
   }
 
-  // Extract unique themes from tags
+  // Extract unique themes (tags + domain names)
   Set<String> _extractThemes() {
     final themes = <String>{};
     for (final reflection in _reflections) {
       themes.addAll(reflection.tags);
+      if (reflection.domains != null) {
+        for (final domainNum in reflection.domains!) {
+          final domain = GmcDomain.fromNumber(domainNum);
+          themes.add(domain.title);
+        }
+      }
     }
     return themes;
   }
 
   @override
   Widget build(BuildContext context) {
-    final connections = _calculateConnections();
+    final edges = _calculateEdges();
     final themes = _extractThemes();
 
     return GradientScaffold(
@@ -204,103 +216,74 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                     )
                   : Column(
                       children: [
-                        // Legend - framed by horizontal lines
-                        Column(
-                          children: [
-                            // Top horizontal line
-                            Container(
-                              height: 1,
-                              color: MetanoiaDesignSystem.borderLight.withOpacity(0.3),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: MetanoiaDesignSystem.spacingLG,
-                                vertical: MetanoiaDesignSystem.spacingMD,
-                              ),
-                              child: Wrap(
-                                spacing: MetanoiaDesignSystem.spacingMD,
-                                runSpacing: MetanoiaDesignSystem.spacingSM,
-                                alignment: WrapAlignment.center,
-                                children: GmcDomain.values.map((domain) {
-                                  return Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 12,
-                                        height: 12,
-                                        decoration: BoxDecoration(
-                                          color: domain.color,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      SizedBox(width: MetanoiaDesignSystem.spacingXS),
-                                      Text(
-                                        domain.shortName,
-                                        style: MetanoiaDesignSystem.bodySmall.copyWith(
-                                          color: MetanoiaDesignSystem.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                            // Bottom horizontal line
-                            Container(
-                              height: 1,
-                              color: MetanoiaDesignSystem.borderLight.withOpacity(0.3),
-                            ),
-                          ],
-                        ),
-
-                        // Instruction Box
-                        Padding(
+                        // Legend
+                        Container(
                           padding: EdgeInsets.symmetric(
-                            horizontal: MetanoiaDesignSystem.spacingLG,
+                            horizontal: MetanoiaDesignSystem.spacingMD,
                             vertical: MetanoiaDesignSystem.spacingSM,
                           ),
-                          child: Container(
-                            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
-                            decoration: BoxDecoration(
-                              color: MetanoiaDesignSystem.surfaceDark.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
-                              border: Border.all(
-                                color: MetanoiaDesignSystem.borderLight.withOpacity(0.3),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: Colors.white.withOpacity(0.1),
                                 width: 1,
                               ),
                             ),
-                            child: Text(
-                              'Drag nodes to explore • Click to select • Connections show shared themes',
-                              style: MetanoiaDesignSystem.bodySmall.copyWith(
-                                color: MetanoiaDesignSystem.textSecondary,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
+                          ),
+                          child: Wrap(
+                            spacing: MetanoiaDesignSystem.spacingMD,
+                            runSpacing: MetanoiaDesignSystem.spacingSM,
+                            alignment: WrapAlignment.center,
+                            children: GmcDomain.values.map((domain) {
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 12,
+                                    height: 12,
+                                    decoration: BoxDecoration(
+                                      color: domain.color.withOpacity(0.6),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  SizedBox(width: MetanoiaDesignSystem.spacingXS),
+                                  Text(
+                                    domain.shortName,
+                                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                      color: MetanoiaDesignSystem.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
                           ),
                         ),
 
                         // Network Graph Visualization
                         Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
-                            child: CognitiveNetworkGraph(
-                              reflections: _reflections,
-                              connections: connections,
-                              onNodeTap: (reflection) {
-                                context.go('/reflections/${reflection.id}');
-                              },
-                            ),
+                          child: LearningNetworkGraph(
+                            reflections: _reflections,
+                            edges: edges,
+                            onNodeSelected: (reflection) {
+                              // Selection handled internally
+                            },
+                            onViewReflection: (reflection) {
+                              context.go('/reflections/${reflection.id}');
+                            },
                           ),
                         ),
 
                         // Statistics Footer
                         Container(
-                          padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: MetanoiaDesignSystem.spacingMD,
+                            vertical: MetanoiaDesignSystem.spacingSM,
+                          ),
                           decoration: BoxDecoration(
-                            color: MetanoiaDesignSystem.surfaceDark.withOpacity(0.1),
+                            color: Colors.white.withOpacity(0.05),
                             border: Border(
                               top: BorderSide(
-                                color: MetanoiaDesignSystem.borderLight.withOpacity(0.3),
+                                color: Colors.white.withOpacity(0.1),
                                 width: 1,
                               ),
                             ),
@@ -308,23 +291,66 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              Text(
-                                '${_reflections.length} Reflections',
-                                style: MetanoiaDesignSystem.bodySmall.copyWith(
-                                  color: MetanoiaDesignSystem.textSecondary,
-                                ),
+                              Column(
+                                children: [
+                                  Text(
+                                    '${_reflections.length}',
+                                    style: MetanoiaDesignSystem.titleMedium.copyWith(
+                                      color: MetanoiaDesignSystem.textPrimary,
+                                      fontWeight: MetanoiaDesignSystem.medium,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Reflections',
+                                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                      color: MetanoiaDesignSystem.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                '${connections.length} Connections',
-                                style: MetanoiaDesignSystem.bodySmall.copyWith(
-                                  color: MetanoiaDesignSystem.textSecondary,
-                                ),
+                              Container(
+                                width: 1,
+                                height: 32,
+                                color: Colors.white.withOpacity(0.1),
                               ),
-                              Text(
-                                '${themes.length} Themes',
-                                style: MetanoiaDesignSystem.bodySmall.copyWith(
-                                  color: MetanoiaDesignSystem.textSecondary,
-                                ),
+                              Column(
+                                children: [
+                                  Text(
+                                    '${edges.length}',
+                                    style: MetanoiaDesignSystem.titleMedium.copyWith(
+                                      color: MetanoiaDesignSystem.textPrimary,
+                                      fontWeight: MetanoiaDesignSystem.medium,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Connections',
+                                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                      color: MetanoiaDesignSystem.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Container(
+                                width: 1,
+                                height: 32,
+                                color: Colors.white.withOpacity(0.1),
+                              ),
+                              Column(
+                                children: [
+                                  Text(
+                                    '${themes.length}',
+                                    style: MetanoiaDesignSystem.titleMedium.copyWith(
+                                      color: MetanoiaDesignSystem.textPrimary,
+                                      fontWeight: MetanoiaDesignSystem.medium,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Themes',
+                                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                      color: MetanoiaDesignSystem.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -336,125 +362,444 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
   }
 }
 
-class Connection {
-  final int fromIndex;
-  final int toIndex;
+class GraphEdge {
+  final int sourceIndex;
+  final int targetIndex;
+  final int strength;
 
-  Connection(this.fromIndex, this.toIndex);
+  GraphEdge({
+    required this.sourceIndex,
+    required this.targetIndex,
+    required this.strength,
+  });
 }
 
-class CognitiveNetworkGraph extends StatefulWidget {
-  final List<Reflection> reflections;
-  final List<Connection> connections;
-  final Function(Reflection)? onNodeTap;
+class GraphNode {
+  String id;
+  double x;
+  double y;
+  double vx;
+  double vy;
+  Reflection reflection;
+  double radius;
 
-  const CognitiveNetworkGraph({
+  GraphNode({
+    required this.id,
+    required this.x,
+    required this.y,
+    this.vx = 0,
+    this.vy = 0,
+    required this.reflection,
+    required this.radius,
+  });
+}
+
+class LearningNetworkGraph extends StatefulWidget {
+  final List<Reflection> reflections;
+  final List<GraphEdge> edges;
+  final Function(Reflection)? onNodeSelected;
+  final Function(Reflection)? onViewReflection;
+
+  const LearningNetworkGraph({
     super.key,
     required this.reflections,
-    required this.connections,
-    this.onNodeTap,
+    required this.edges,
+    this.onNodeSelected,
+    this.onViewReflection,
   });
 
   @override
-  State<CognitiveNetworkGraph> createState() => _CognitiveNetworkGraphState();
+  State<LearningNetworkGraph> createState() => _LearningNetworkGraphState();
 }
 
-class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
-  List<NodePosition>? _nodePositions;
-  int? _selectedNodeIndex;
-  Offset? _dragStart;
+class _LearningNetworkGraphState extends State<LearningNetworkGraph> with SingleTickerProviderStateMixin {
+  List<GraphNode> _nodes = [];
+  GraphNode? _selectedNode;
+  GraphNode? _hoveredNode;
   int? _draggedNodeIndex;
-  int? _tappedNodeIndex; // Track which node was tapped
+  bool _isDragging = false;
+  late Ticker _ticker;
+  Size _canvasSize = Size.zero;
 
   @override
   void initState() {
     super.initState();
-    // Positions will be initialized in build() when we have constraints
+    _ticker = createTicker(_animate)..start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.stop();
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  void _initializeNodes(double width, double height) {
+    _nodes = widget.reflections.asMap().entries.map((entry) {
+      final index = entry.key;
+      final reflection = entry.value;
+      
+      // Get contributor count (default to 0, check for collective-reflection tag)
+      int contributorCount = 0;
+      if (reflection.tags.contains('collective-reflection')) {
+        // For collective reflections, we could count linked reflections
+        // For now, default to 1
+        contributorCount = 1;
+      }
+      
+      // Radius: 25 + contributorCount * 5 (converted to logical pixels)
+      final radius = (25.0 + contributorCount * 5.0) / 3.0; // Scale down for Flutter
+      
+      // Initial position in circle
+      final angle = (2 * math.pi * index) / widget.reflections.length;
+      final initialRadius = math.min(width, height) * 0.2;
+      
+      return GraphNode(
+        id: reflection.id,
+        x: width / 2 + initialRadius * math.cos(angle),
+        y: height / 2 + initialRadius * math.sin(angle),
+        reflection: reflection,
+        radius: radius,
+      );
+    }).toList();
+  }
+
+  Color _getNodeColor(Reflection reflection, bool isHovered) {
+    // Collective reflection - purple
+    if (reflection.tags.contains('collective-reflection')) {
+      return const Color(0xFF8B5CF6).withOpacity(isHovered ? 0.85 : 0.6);
+    }
+    
+    // If has GMC domains, use first domain's color
+    if (reflection.domains != null && reflection.domains!.isNotEmpty) {
+      final domain = GmcDomain.fromNumber(reflection.domains!.first);
+      return domain.color.withOpacity(isHovered ? 0.85 : 0.6);
+    }
+    
+    // Default - teal
+    return const Color(0xFF14B8A6).withOpacity(isHovered ? 0.85 : 0.6);
+  }
+
+  void _animate(Duration elapsed) {
+    if (_nodes.isEmpty || !mounted || _canvasSize.isEmpty) return;
+    
+    setState(() {
+      final width = _canvasSize.width;
+      final height = _canvasSize.height;
+      final centerX = width / 2;
+      final centerY = height / 2;
+
+      // Apply physics forces
+      for (int i = 0; i < _nodes.length; i++) {
+        final node = _nodes[i];
+        
+        // Skip if being dragged
+        if (_isDragging && _draggedNodeIndex == i) continue;
+
+        // Center force
+        final dx = centerX - node.x;
+        final dy = centerY - node.y;
+        final distToCenter = math.sqrt(dx * dx + dy * dy);
+        
+        if (distToCenter > 0) {
+          node.vx += (dx / distToCenter) * 0.01;
+          node.vy += (dy / distToCenter) * 0.01;
+        }
+
+        // Repulsion between nodes
+        for (int j = 0; j < _nodes.length; j++) {
+          if (i == j) continue;
+          
+          final other = _nodes[j];
+          final dx = other.x - node.x;
+          final dy = other.y - node.y;
+          final dist = math.sqrt(dx * dx + dy * dy);
+          
+          if (dist > 0 && dist < 200) {
+            final force = (200 - dist) / dist * 0.5;
+            node.vx -= (dx / dist) * force;
+            node.vy -= (dy / dist) * force;
+          }
+        }
+
+        // Edge attraction
+        for (final edge in widget.edges) {
+          if (edge.sourceIndex == i) {
+            final target = _nodes[edge.targetIndex];
+            final dx = target.x - node.x;
+            final dy = target.y - node.y;
+            final dist = math.sqrt(dx * dx + dy * dy);
+            
+            if (dist > 0) {
+              final force = (dist - 100) / dist * 0.02 * edge.strength;
+              node.vx += dx / dist * force;
+              node.vy += dy / dist * force;
+            }
+          } else if (edge.targetIndex == i) {
+            final source = _nodes[edge.sourceIndex];
+            final dx = source.x - node.x;
+            final dy = source.y - node.y;
+            final dist = math.sqrt(dx * dx + dy * dy);
+            
+            if (dist > 0) {
+              final force = (dist - 100) / dist * 0.02 * edge.strength;
+              node.vx += dx / dist * force;
+              node.vy += dy / dist * force;
+            }
+          }
+        }
+
+        // Apply velocity with damping
+        node.x += node.vx;
+        node.y += node.vy;
+        node.vx *= 0.85;
+        node.vy *= 0.85;
+
+        // Keep within bounds
+        node.x = math.max(node.radius, math.min(width - node.radius, node.x));
+        node.y = math.max(node.radius, math.min(height - node.radius, node.y));
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Initialize positions on first build
-        _nodePositions ??= List.generate(
-          widget.reflections.length,
-          (index) => NodePosition(offset: Offset.zero),
-        );
+        _canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
+        
+        if (_nodes.isEmpty && widget.reflections.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _initializeNodes(constraints.maxWidth, constraints.maxHeight);
+          });
+        }
 
-        // Center the graph
-        if (_nodePositions!.isEmpty) {
-          return Center(
-            child: Text(
-              'No reflections to display',
-              style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                color: MetanoiaDesignSystem.textSecondary,
+        return Stack(
+          children: [
+            // Canvas
+            GestureDetector(
+              onPanStart: _handlePanStart,
+              onPanUpdate: _handlePanUpdate,
+              onPanEnd: _handlePanEnd,
+              onTapDown: _handleTapDown,
+              onTapUp: _handleTapUp,
+              child: MouseRegion(
+                onHover: _handleMouseHover,
+                onExit: () {
+                  setState(() {
+                    _hoveredNode = null;
+                  });
+                },
+                child: CustomPaint(
+                  size: Size(constraints.maxWidth, constraints.maxHeight),
+                  painter: NetworkGraphPainter(
+                    nodes: _nodes,
+                    edges: widget.edges,
+                    selectedNode: _selectedNode,
+                    hoveredNode: _hoveredNode,
+                    getNodeColor: _getNodeColor,
+                  ),
+                ),
               ),
             ),
-          );
-        }
 
-        // Adjust positions to center in available space
-        final centerX = constraints.maxWidth / 2;
-        final centerY = constraints.maxHeight / 2;
-        final radius = math.min(constraints.maxWidth, constraints.maxHeight) * 0.35;
-
-        // Initialize positions if not set (first build)
-        if (_nodePositions![0].offset == Offset.zero) {
-          _initializeNodesWithConstraints(centerX, centerY, radius);
-        }
-
-        return GestureDetector(
-          onTapDown: _handleTapDown,
-          onPanStart: _handlePanStart,
-          onPanUpdate: _handlePanUpdate,
-          onPanEnd: _handlePanEnd,
-          onTap: _handleTap,
-          child: CustomPaint(
-            size: Size(constraints.maxWidth, constraints.maxHeight),
-            painter: NetworkGraphPainter(
-              reflections: widget.reflections,
-              connections: widget.connections,
-              nodePositions: _nodePositions!.map((np) => np.offset).toList(),
-              selectedNodeIndex: _selectedNodeIndex,
+            // Info Panel
+            Positioned(
+              top: MetanoiaDesignSystem.spacingMD,
+              left: MetanoiaDesignSystem.spacingMD,
+              right: MetanoiaDesignSystem.spacingMD,
+              child: Container(
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  'Drag nodes to explore • Click to select • Connections show shared themes',
+                  style: MetanoiaDesignSystem.bodySmall.copyWith(
+                    color: MetanoiaDesignSystem.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ),
-          ),
+
+            // Selected Node Details Panel
+            if (_selectedNode != null)
+              Positioned(
+                bottom: MetanoiaDesignSystem.spacingMD,
+                left: MetanoiaDesignSystem.spacingMD,
+                right: MetanoiaDesignSystem.spacingMD,
+                child: _buildSelectedNodePanel(_selectedNode!),
+              ),
+          ],
         );
       },
     );
   }
 
-  void _initializeNodesWithConstraints(double centerX, double centerY, double radius) {
-    _nodePositions = List.generate(
-      widget.reflections.length,
-      (index) {
-        final angle = (2 * math.pi * index) / widget.reflections.length;
-        return NodePosition(
-          offset: Offset(
-            centerX + radius * math.cos(angle),
-            centerY + radius * math.sin(angle),
+  Widget _buildSelectedNodePanel(GraphNode node) {
+    final reflection = node.reflection;
+    final dateFormat = DateFormat('d MMM yyyy', 'en_GB');
+
+    return Container(
+      padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      reflection.title,
+                      style: MetanoiaDesignSystem.titleMedium.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
+                        fontWeight: MetanoiaDesignSystem.medium,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                    Text(
+                      dateFormat.format(reflection.createdAt),
+                      style: MetanoiaDesignSystem.bodySmall.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: Icon(
+                  Icons.close,
+                  color: MetanoiaDesignSystem.textSecondary,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _selectedNode = null;
+                  });
+                },
+              ),
+            ],
           ),
-        );
-      },
+          if (reflection.tags.isNotEmpty) ...[
+            SizedBox(height: MetanoiaDesignSystem.spacingMD),
+            Wrap(
+              spacing: MetanoiaDesignSystem.spacingSM,
+              runSpacing: MetanoiaDesignSystem.spacingSM,
+              children: reflection.tags.map((tag) {
+                return Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: MetanoiaDesignSystem.spacingSM,
+                    vertical: MetanoiaDesignSystem.spacingXS,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.2),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    tag,
+                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                      color: MetanoiaDesignSystem.textSecondary,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+          if (reflection.domains != null && reflection.domains!.isNotEmpty) ...[
+            SizedBox(height: MetanoiaDesignSystem.spacingMD),
+            Wrap(
+              spacing: MetanoiaDesignSystem.spacingSM,
+              runSpacing: MetanoiaDesignSystem.spacingSM,
+              children: reflection.domains!.map((domainNum) {
+                final domain = GmcDomain.fromNumber(domainNum);
+                final domainColor = domain.color;
+                return Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: MetanoiaDesignSystem.spacingSM,
+                    vertical: MetanoiaDesignSystem.spacingXS,
+                  ),
+                  decoration: BoxDecoration(
+                    color: domainColor.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
+                    border: Border.all(
+                      color: domainColor.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    domain.title,
+                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                      color: domainColor.withOpacity(0.9),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+          SizedBox(height: MetanoiaDesignSystem.spacingMD),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                widget.onViewReflection?.call(reflection);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: MetanoiaDesignSystem.accentTeal,
+                padding: EdgeInsets.symmetric(
+                  vertical: MetanoiaDesignSystem.spacingMD,
+                ),
+              ),
+              child: Text(
+                'View Full Reflection →',
+                style: MetanoiaDesignSystem.labelMedium.copyWith(
+                  color: MetanoiaDesignSystem.textPrimary,
+                  fontWeight: MetanoiaDesignSystem.medium,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   void _handlePanStart(DragStartDetails details) {
     final localPosition = details.localPosition;
-    if (_nodePositions == null) return;
+    _isDragging = false;
     
-    // Clear tapped node index since this is a drag, not a tap
-    _tappedNodeIndex = null;
-    
-    // Find which node was touched
-    for (int i = 0; i < _nodePositions!.length; i++) {
-      final nodePos = _nodePositions![i].offset;
-      final distance = (localPosition - nodePos).distance;
-      if (distance < 30) { // Node radius + padding
+    for (int i = 0; i < _nodes.length; i++) {
+      final node = _nodes[i];
+      final dx = node.x - localPosition.dx;
+      final dy = node.y - localPosition.dy;
+      final dist = math.sqrt(dx * dx + dy * dy);
+      
+      if (dist <= node.radius) {
         setState(() {
+          _isDragging = true;
           _draggedNodeIndex = i;
-          _selectedNodeIndex = i; // Select node when dragging starts
-          _dragStart = localPosition;
+          _selectedNode = node;
         });
         break;
       }
@@ -462,139 +807,147 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
   }
 
   void _handlePanUpdate(DragUpdateDetails details) {
-    if (_draggedNodeIndex != null && _dragStart != null && _nodePositions != null) {
+    if (_isDragging && _draggedNodeIndex != null) {
       setState(() {
-        final delta = details.localPosition - _dragStart!;
-        final currentPos = _nodePositions![_draggedNodeIndex!].offset;
-        _nodePositions![_draggedNodeIndex!] = NodePosition(
-          offset: currentPos + delta,
-        );
-        _dragStart = details.localPosition;
+        final node = _nodes[_draggedNodeIndex!];
+        node.x = details.localPosition.dx;
+        node.y = details.localPosition.dy;
+        node.vx = 0;
+        node.vy = 0;
       });
     }
   }
 
   void _handlePanEnd(DragEndDetails details) {
     setState(() {
+      _isDragging = false;
       _draggedNodeIndex = null;
-      _dragStart = null;
     });
-    // Reset tapped node index after drag ends
-    _tappedNodeIndex = null;
   }
 
   void _handleTapDown(TapDownDetails details) {
     final localPosition = details.localPosition;
-    if (_nodePositions == null) return;
     
-    // Find which node was tapped
-    for (int i = 0; i < _nodePositions!.length; i++) {
-      final nodePos = _nodePositions![i].offset;
-      final distance = (localPosition - nodePos).distance;
-      if (distance < 30) {
-        _tappedNodeIndex = i;
+    for (final node in _nodes) {
+      final dx = node.x - localPosition.dx;
+      final dy = node.y - localPosition.dy;
+      final dist = math.sqrt(dx * dx + dy * dy);
+      
+      if (dist <= node.radius) {
         setState(() {
-          _selectedNodeIndex = i;
+          _selectedNode = node;
         });
+        widget.onNodeSelected?.call(node.reflection);
+        return;
+      }
+    }
+    
+    // Tap on empty space - deselect
+    setState(() {
+      _selectedNode = null;
+    });
+  }
+
+  void _handleTapUp(TapUpDetails details) {
+    // Handle tap up if needed
+  }
+
+  void _handleMouseHover(PointerEvent event) {
+    final localPosition = event.localPosition;
+    
+    GraphNode? hovered;
+    for (final node in _nodes) {
+      final dx = node.x - localPosition.dx;
+      final dy = node.y - localPosition.dy;
+      final dist = math.sqrt(dx * dx + dy * dy);
+      
+      if (dist <= node.radius) {
+        hovered = node;
         break;
       }
     }
-  }
-
-  void _handleTap() {
-    // Navigate to reflection detail if a node was tapped (and not dragged)
-    if (_tappedNodeIndex != null &&
-        _draggedNodeIndex == null && // Only navigate if it wasn't a drag
-        _tappedNodeIndex! < widget.reflections.length &&
-        widget.onNodeTap != null) {
-      widget.onNodeTap!(widget.reflections[_tappedNodeIndex!]);
+    
+    if (hovered != _hoveredNode) {
+      setState(() {
+        _hoveredNode = hovered;
+      });
     }
-    _tappedNodeIndex = null; // Reset after handling
   }
-}
-
-class NodePosition {
-  Offset offset;
-
-  NodePosition({required this.offset});
 }
 
 class NetworkGraphPainter extends CustomPainter {
-  final List<Reflection> reflections;
-  final List<Connection> connections;
-  final List<Offset> nodePositions;
-  final int? selectedNodeIndex;
+  final List<GraphNode> nodes;
+  final List<GraphEdge> edges;
+  final GraphNode? selectedNode;
+  final GraphNode? hoveredNode;
+  final Color Function(Reflection, bool) getNodeColor;
 
   NetworkGraphPainter({
-    required this.reflections,
-    required this.connections,
-    required this.nodePositions,
-    this.selectedNodeIndex,
+    required this.nodes,
+    required this.edges,
+    this.selectedNode,
+    this.hoveredNode,
+    required this.getNodeColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Draw connections (edges) first
-    final connectionPaint = Paint()
-      ..color = Colors.white.withOpacity(0.3)
-      ..strokeWidth = 1.0
-      ..style = PaintingStyle.stroke;
-
-    for (final connection in connections) {
-      if (connection.fromIndex < nodePositions.length &&
-          connection.toIndex < nodePositions.length) {
-        final from = nodePositions[connection.fromIndex];
-        final to = nodePositions[connection.toIndex];
-        canvas.drawLine(from, to, connectionPaint);
-      }
+    // Draw edges
+    for (final edge in edges) {
+      if (edge.sourceIndex >= nodes.length || edge.targetIndex >= nodes.length) continue;
+      
+      final source = nodes[edge.sourceIndex];
+      final target = nodes[edge.targetIndex];
+      
+      final paint = Paint()
+        ..color = Colors.white.withOpacity(0.1 + edge.strength * 0.1)
+        ..strokeWidth = 1.0 + edge.strength * 0.5
+        ..style = PaintingStyle.stroke;
+      
+      canvas.drawLine(
+        Offset(source.x, source.y),
+        Offset(target.x, target.y),
+        paint,
+      );
     }
 
     // Draw nodes
-    for (int i = 0; i < reflections.length && i < nodePositions.length; i++) {
-      final reflection = reflections[i];
-      final position = nodePositions[i];
-      final isSelected = selectedNodeIndex == i;
-
-      // Determine node color based on primary domain
-      Color nodeColor;
-      if (reflection.domains != null && reflection.domains!.isNotEmpty) {
-        final domain = GmcDomain.fromNumber(reflection.domains!.first);
-        nodeColor = domain.color;
-      } else {
-        nodeColor = MetanoiaDesignSystem.textSecondary;
-      }
-
-      // Determine node size (larger if selected or has more domains)
-      double nodeRadius = 16.0;
-      if (isSelected) {
-        nodeRadius = 20.0;
-      } else if (reflection.domains != null && reflection.domains!.length > 1) {
-        nodeRadius = 18.0;
-      }
-
-      // Draw node
+    for (final node in nodes) {
+      final isSelected = selectedNode?.id == node.id;
+      final isHovered = hoveredNode?.id == node.id;
+      
+      // Node circle
       final nodePaint = Paint()
-        ..color = nodeColor
+        ..color = getNodeColor(node.reflection, isHovered || isSelected)
         ..style = PaintingStyle.fill;
+      
+      canvas.drawCircle(
+        Offset(node.x, node.y),
+        node.radius,
+        nodePaint,
+      );
+      
+      // Border
+      final borderPaint = Paint()
+        ..color = (isSelected || isHovered)
+            ? Colors.white.withOpacity(0.9)
+            : Colors.white.withOpacity(0.3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (isSelected || isHovered) ? 3.0 : 2.0;
+      
+      canvas.drawCircle(
+        Offset(node.x, node.y),
+        node.radius,
+        borderPaint,
+      );
 
-      canvas.drawCircle(position, nodeRadius, nodePaint);
-
-      // Draw border if selected
-      if (isSelected) {
-        final borderPaint = Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0;
-        canvas.drawCircle(position, nodeRadius + 2, borderPaint);
-      }
-
-      // Draw node label (domain number if available)
-      if (reflection.domains != null && reflection.domains!.isNotEmpty) {
+      // Draw contributor count if present (for collective reflections)
+      if (node.reflection.tags.contains('collective-reflection')) {
         final textPainter = TextPainter(
           text: TextSpan(
-            text: '${reflection.domains!.first}',
+            text: '1', // Could be dynamic based on actual contributor count
             style: TextStyle(
-              color: Colors.white,
+              color: Colors.white.withOpacity(0.9),
               fontSize: 12,
               fontWeight: FontWeight.bold,
             ),
@@ -605,8 +958,56 @@ class NetworkGraphPainter extends CustomPainter {
         textPainter.paint(
           canvas,
           Offset(
-            position.dx - textPainter.width / 2,
-            position.dy - textPainter.height / 2,
+            node.x - textPainter.width / 2,
+            node.y - textPainter.height / 2,
+          ),
+        );
+      }
+
+      // Draw label on hover or selection
+      if (isHovered || isSelected) {
+        final title = node.reflection.title.length > 30
+            ? '${node.reflection.title.substring(0, 30)}...'
+            : node.reflection.title;
+        
+        final textPainter = TextPainter(
+          text: TextSpan(
+            text: title,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.95),
+              fontSize: 11,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        );
+        textPainter.layout(maxWidth: 120);
+        
+        // Background for text
+        final textWidth = textPainter.width;
+        final textHeight = textPainter.height;
+        final bgRect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            node.x - textWidth / 2 - 4,
+            node.y + node.radius + 8 - 2,
+            textWidth + 8,
+            textHeight + 4,
+          ),
+          Radius.circular(4),
+        );
+        
+        final bgPaint = Paint()
+          ..color = Colors.black.withOpacity(0.8)
+          ..style = PaintingStyle.fill;
+        
+        canvas.drawRRect(bgRect, bgPaint);
+        
+        // Text
+        textPainter.paint(
+          canvas,
+          Offset(
+            node.x - textWidth / 2,
+            node.y + node.radius + 10,
           ),
         );
       }
@@ -615,7 +1016,9 @@ class NetworkGraphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(NetworkGraphPainter oldDelegate) {
-    return oldDelegate.nodePositions != nodePositions ||
-        oldDelegate.selectedNodeIndex != selectedNodeIndex;
+    return oldDelegate.nodes != nodes ||
+        oldDelegate.edges != edges ||
+        oldDelegate.selectedNode != selectedNode ||
+        oldDelegate.hoveredNode != hoveredNode;
   }
 }
