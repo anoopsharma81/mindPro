@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -48,20 +49,43 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
     }
   }
 
-  Map<int, int> _getDomainCounts() {
-    final counts = <int, int>{};
-    for (final reflection in _reflections) {
-      if (reflection.domains != null) {
-        for (final domain in reflection.domains!) {
-          counts[domain] = (counts[domain] ?? 0) + 1;
+  // Calculate connections between reflections based on shared tags/domains
+  List<Connection> _calculateConnections() {
+    final connections = <Connection>[];
+    for (int i = 0; i < _reflections.length; i++) {
+      for (int j = i + 1; j < _reflections.length; j++) {
+        final r1 = _reflections[i];
+        final r2 = _reflections[j];
+        
+        // Connect if they share tags or domains
+        bool hasSharedTag = r1.tags.any((tag) => r2.tags.contains(tag));
+        bool hasSharedDomain = false;
+        if (r1.domains != null && r2.domains != null) {
+          hasSharedDomain = r1.domains!.any((domain) => r2.domains!.contains(domain));
+        }
+        
+        if (hasSharedTag || hasSharedDomain) {
+          connections.add(Connection(i, j));
         }
       }
     }
-    return counts;
+    return connections;
+  }
+
+  // Extract unique themes from tags
+  Set<String> _extractThemes() {
+    final themes = <String>{};
+    for (final reflection in _reflections) {
+      themes.addAll(reflection.tags);
+    }
+    return themes;
   }
 
   @override
   Widget build(BuildContext context) {
+    final connections = _calculateConnections();
+    final themes = _extractThemes();
+
     return GradientScaffold(
       appBar: AppBar(
         title: Text(
@@ -175,287 +199,399 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                         ),
                       ),
                     )
-                  : SingleChildScrollView(
-                      padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Header
-                          Text(
-                            'Your Reflection Network',
-                            style: MetanoiaDesignSystem.headlineSmall.copyWith(
-                              color: MetanoiaDesignSystem.textPrimary,
-                              fontWeight: MetanoiaDesignSystem.bold,
-                            ),
+                  : Column(
+                      children: [
+                        // Legend
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: MetanoiaDesignSystem.spacingLG,
+                            vertical: MetanoiaDesignSystem.spacingMD,
                           ),
-                          SizedBox(height: MetanoiaDesignSystem.spacingSM),
-                          Text(
-                            'Visualize connections between your reflections and GMC domains',
-                            style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                              color: MetanoiaDesignSystem.textSecondary,
-                            ),
-                          ),
-                          SizedBox(height: MetanoiaDesignSystem.spacingXXL),
-
-                          // Domain Distribution Card
-                          Container(
-                            decoration: MetanoiaDesignSystem.translucentCardDecoration,
-                            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.pie_chart,
-                                      color: MetanoiaDesignSystem.accentTeal,
-                                      size: 24,
-                                    ),
-                                    SizedBox(width: MetanoiaDesignSystem.spacingSM),
-                                    Text(
-                                      'Domain Distribution',
-                                      style: MetanoiaDesignSystem.titleMedium.copyWith(
-                                        color: MetanoiaDesignSystem.textPrimary,
-                                        fontWeight: MetanoiaDesignSystem.semiBold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                                ...GmcDomain.values.map((domain) {
-                                  final count = _getDomainCounts()[domain.number] ?? 0;
-                                  final percentage = _reflections.isEmpty
-                                      ? 0.0
-                                      : (count / _reflections.length * 100);
-                                  
-                                  return Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: MetanoiaDesignSystem.spacingMD,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Container(
-                                                  width: 12,
-                                                  height: 12,
-                                                  decoration: BoxDecoration(
-                                                    color: domain.color,
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                ),
-                                                SizedBox(
-                                                    width: MetanoiaDesignSystem.spacingSM),
-                                                Text(
-                                                  domain.shortName,
-                                                  style: MetanoiaDesignSystem.bodyMedium
-                                                      .copyWith(
-                                                    color: MetanoiaDesignSystem.textPrimary,
-                                                    fontWeight: MetanoiaDesignSystem.medium,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            Text(
-                                              '$count (${percentage.toStringAsFixed(1)}%)',
-                                              style: MetanoiaDesignSystem.bodySmall.copyWith(
-                                                color: MetanoiaDesignSystem.textSecondary,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        SizedBox(height: MetanoiaDesignSystem.spacingXS),
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                              MetanoiaDesignSystem.radiusSM),
-                                          child: LinearProgressIndicator(
-                                            value: percentage / 100,
-                                            minHeight: 8,
-                                            backgroundColor: MetanoiaDesignSystem.surfaceDark
-                                                .withOpacity(0.2),
-                                            valueColor: AlwaysStoppedAnimation<Color>(
-                                              domain.color,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              ],
-                            ),
-                          ),
-
-                          SizedBox(height: MetanoiaDesignSystem.spacingLG),
-
-                          // Reflection Network Visualization
-                          Container(
-                            decoration: MetanoiaDesignSystem.translucentCardDecoration,
-                            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.account_tree,
-                                      color: MetanoiaDesignSystem.accentTeal,
-                                      size: 24,
-                                    ),
-                                    SizedBox(width: MetanoiaDesignSystem.spacingSM),
-                                    Text(
-                                      'Reflection Network',
-                                      style: MetanoiaDesignSystem.titleMedium.copyWith(
-                                        color: MetanoiaDesignSystem.textPrimary,
-                                        fontWeight: MetanoiaDesignSystem.semiBold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                                Container(
-                                  height: 300,
-                                  decoration: BoxDecoration(
-                                    color: MetanoiaDesignSystem.surfaceDark.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(
-                                        MetanoiaDesignSystem.radiusMD),
-                                  ),
-                                  child: Center(
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.psychology,
-                                          size: 64,
-                                          color: MetanoiaDesignSystem.textSecondary
-                                              .withOpacity(0.5),
-                                        ),
-                                        SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                                        Text(
-                                          'Network visualization',
-                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                                            color: MetanoiaDesignSystem.textSecondary,
-                                          ),
-                                        ),
-                                        SizedBox(height: MetanoiaDesignSystem.spacingXS),
-                                        Text(
-                                          'Coming soon',
-                                          style: MetanoiaDesignSystem.bodySmall.copyWith(
-                                            color: MetanoiaDesignSystem.textSecondary
-                                                .withOpacity(0.7),
-                                          ),
-                                        ),
-                                      ],
+                          child: Wrap(
+                            spacing: MetanoiaDesignSystem.spacingMD,
+                            runSpacing: MetanoiaDesignSystem.spacingSM,
+                            alignment: WrapAlignment.center,
+                            children: GmcDomain.values.map((domain) {
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 12,
+                                    height: 12,
+                                    decoration: BoxDecoration(
+                                      color: domain.color,
+                                      shape: BoxShape.circle,
                                     ),
                                   ),
-                                ),
-                              ],
+                                  SizedBox(width: MetanoiaDesignSystem.spacingXS),
+                                  Text(
+                                    domain.shortName,
+                                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                      color: MetanoiaDesignSystem.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
+                          ),
+                        ),
+
+                        // Instruction Box
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: MetanoiaDesignSystem.spacingLG,
+                            vertical: MetanoiaDesignSystem.spacingSM,
+                          ),
+                          child: Container(
+                            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                            decoration: BoxDecoration(
+                              color: MetanoiaDesignSystem.surfaceDark.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                              border: Border.all(
+                                color: MetanoiaDesignSystem.borderLight.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              'Drag nodes to explore • Click to select • Connections show shared themes',
+                              style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                color: MetanoiaDesignSystem.textSecondary,
+                              ),
+                              textAlign: TextAlign.center,
                             ),
                           ),
+                        ),
 
-                          SizedBox(height: MetanoiaDesignSystem.spacingLG),
-
-                          // Statistics
-                          Container(
-                            decoration: MetanoiaDesignSystem.translucentCardDecoration,
+                        // Network Graph Visualization
+                        Expanded(
+                          child: Padding(
                             padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.analytics,
-                                      color: MetanoiaDesignSystem.accentTeal,
-                                      size: 24,
-                                    ),
-                                    SizedBox(width: MetanoiaDesignSystem.spacingSM),
-                                    Text(
-                                      'Statistics',
-                                      style: MetanoiaDesignSystem.titleMedium.copyWith(
-                                        color: MetanoiaDesignSystem.textPrimary,
-                                        fontWeight: MetanoiaDesignSystem.semiBold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                                _buildStatRow(
-                                  'Total Reflections',
-                                  '${_reflections.length}',
-                                  Icons.description,
-                                ),
-                                SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                                Divider(color: MetanoiaDesignSystem.borderLight),
-                                SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                                _buildStatRow(
-                                  'Domains Covered',
-                                  '${_getDomainCounts().length}/4',
-                                  Icons.category,
-                                ),
-                                SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                                Divider(color: MetanoiaDesignSystem.borderLight),
-                                SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                                _buildStatRow(
-                                  'Most Active Domain',
-                                  _getMostActiveDomain(),
-                                  Icons.trending_up,
-                                ),
-                              ],
+                            child: CognitiveNetworkGraph(
+                              reflections: _reflections,
+                              connections: connections,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+
+                        // Statistics Footer
+                        Container(
+                          padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                          decoration: BoxDecoration(
+                            color: MetanoiaDesignSystem.surfaceDark.withOpacity(0.1),
+                            border: Border(
+                              top: BorderSide(
+                                color: MetanoiaDesignSystem.borderLight.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _buildStatItem('${_reflections.length} Reflections', Icons.description),
+                              _buildStatItem('${connections.length} Connections', Icons.link),
+                              _buildStatItem('${themes.length} Themes', Icons.category),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
       bottomNavigationBar: const BottomNavBar(),
     );
   }
 
-  Widget _buildStatRow(String label, String value, IconData icon) {
+  Widget _buildStatItem(String text, IconData icon) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: MetanoiaDesignSystem.textSecondary,
-            ),
-            SizedBox(width: MetanoiaDesignSystem.spacingSM),
-            Text(
-              label,
-              style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                color: MetanoiaDesignSystem.textSecondary,
-              ),
-            ),
-          ],
+        Icon(
+          icon,
+          size: 16,
+          color: MetanoiaDesignSystem.textSecondary,
         ),
+        SizedBox(width: MetanoiaDesignSystem.spacingXS),
         Text(
-          value,
-          style: MetanoiaDesignSystem.titleSmall.copyWith(
-            color: MetanoiaDesignSystem.textPrimary,
-            fontWeight: MetanoiaDesignSystem.semiBold,
+          text,
+          style: MetanoiaDesignSystem.bodySmall.copyWith(
+            color: MetanoiaDesignSystem.textSecondary,
           ),
         ),
       ],
     );
   }
+}
 
-  String _getMostActiveDomain() {
-    final counts = _getDomainCounts();
-    if (counts.isEmpty) return 'None';
-    
-    final maxEntry = counts.entries.reduce(
-      (a, b) => a.value > b.value ? a : b,
+class Connection {
+  final int fromIndex;
+  final int toIndex;
+
+  Connection(this.fromIndex, this.toIndex);
+}
+
+class CognitiveNetworkGraph extends StatefulWidget {
+  final List<Reflection> reflections;
+  final List<Connection> connections;
+
+  const CognitiveNetworkGraph({
+    super.key,
+    required this.reflections,
+    required this.connections,
+  });
+
+  @override
+  State<CognitiveNetworkGraph> createState() => _CognitiveNetworkGraphState();
+}
+
+class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
+  late List<NodePosition> _nodePositions;
+  int? _selectedNodeIndex;
+  Offset? _dragStart;
+  int? _draggedNodeIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeNodes();
+  }
+
+  void _initializeNodes() {
+    // Initialize nodes in a circular layout
+    final centerX = 200.0; // Will be adjusted to actual width
+    final centerY = 200.0; // Will be adjusted to actual height
+    final radius = 120.0;
+
+    _nodePositions = List.generate(
+      widget.reflections.length,
+      (index) {
+        final angle = (2 * math.pi * index) / widget.reflections.length;
+        return NodePosition(
+          offset: Offset(
+            centerX + radius * math.cos(angle),
+            centerY + radius * math.sin(angle),
+          ),
+        );
+      },
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Center the graph
+        if (_nodePositions.isEmpty) {
+          return Center(
+            child: Text(
+              'No reflections to display',
+              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                color: MetanoiaDesignSystem.textSecondary,
+              ),
+            ),
+          );
+        }
+
+        // Adjust positions to center in available space
+        final centerX = constraints.maxWidth / 2;
+        final centerY = constraints.maxHeight / 2;
+        final radius = math.min(constraints.maxWidth, constraints.maxHeight) * 0.35;
+
+        // Update positions if needed
+        if (_nodePositions.length > 0 &&
+            (_nodePositions[0].offset.dx < 100 || _nodePositions[0].offset.dy < 100)) {
+          _initializeNodesWithConstraints(centerX, centerY, radius);
+        }
+
+        return GestureDetector(
+          onPanStart: _handlePanStart,
+          onPanUpdate: _handlePanUpdate,
+          onPanEnd: _handlePanEnd,
+          onTapDown: _handleTapDown,
+          child: CustomPaint(
+            size: Size(constraints.maxWidth, constraints.maxHeight),
+            painter: NetworkGraphPainter(
+              reflections: widget.reflections,
+              connections: widget.connections,
+              nodePositions: _nodePositions.map((np) => np.offset).toList(),
+              selectedNodeIndex: _selectedNodeIndex,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _initializeNodesWithConstraints(double centerX, double centerY, double radius) {
+    _nodePositions = List.generate(
+      widget.reflections.length,
+      (index) {
+        final angle = (2 * math.pi * index) / widget.reflections.length;
+        return NodePosition(
+          offset: Offset(
+            centerX + radius * math.cos(angle),
+            centerY + radius * math.sin(angle),
+          ),
+        );
+      },
+    );
+  }
+
+  void _handlePanStart(DragStartDetails details) {
+    final localPosition = details.localPosition;
     
-    return GmcDomain.fromNumber(maxEntry.key).shortName;
+    // Find which node was tapped
+    for (int i = 0; i < _nodePositions.length; i++) {
+      final nodePos = _nodePositions[i].offset;
+      final distance = (localPosition - nodePos).distance;
+      if (distance < 30) { // Node radius + padding
+        setState(() {
+          _draggedNodeIndex = i;
+          _dragStart = localPosition;
+        });
+        break;
+      }
+    }
+  }
+
+  void _handlePanUpdate(DragUpdateDetails details) {
+    if (_draggedNodeIndex != null && _dragStart != null) {
+      setState(() {
+        final delta = details.localPosition - _dragStart!;
+        final currentPos = _nodePositions[_draggedNodeIndex!].offset;
+        _nodePositions[_draggedNodeIndex!] = NodePosition(
+          offset: currentPos + delta,
+        );
+        _dragStart = details.localPosition;
+      });
+    }
+  }
+
+  void _handlePanEnd(DragEndDetails details) {
+    setState(() {
+      _draggedNodeIndex = null;
+      _dragStart = null;
+    });
+  }
+
+  void _handleTapDown(TapDownDetails details) {
+    final localPosition = details.localPosition;
+    
+    // Find which node was tapped
+    for (int i = 0; i < _nodePositions.length; i++) {
+      final nodePos = _nodePositions[i].offset;
+      final distance = (localPosition - nodePos).distance;
+      if (distance < 30) {
+        setState(() {
+          _selectedNodeIndex = _selectedNodeIndex == i ? null : i;
+        });
+        break;
+      }
+    }
   }
 }
 
+class NodePosition {
+  Offset offset;
+
+  NodePosition({required this.offset});
+}
+
+class NetworkGraphPainter extends CustomPainter {
+  final List<Reflection> reflections;
+  final List<Connection> connections;
+  final List<Offset> nodePositions;
+  final int? selectedNodeIndex;
+
+  NetworkGraphPainter({
+    required this.reflections,
+    required this.connections,
+    required this.nodePositions,
+    this.selectedNodeIndex,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Draw connections (edges) first
+    final connectionPaint = Paint()
+      ..color = Colors.white.withOpacity(0.3)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+
+    for (final connection in connections) {
+      if (connection.fromIndex < nodePositions.length &&
+          connection.toIndex < nodePositions.length) {
+        final from = nodePositions[connection.fromIndex];
+        final to = nodePositions[connection.toIndex];
+        canvas.drawLine(from, to, connectionPaint);
+      }
+    }
+
+    // Draw nodes
+    for (int i = 0; i < reflections.length && i < nodePositions.length; i++) {
+      final reflection = reflections[i];
+      final position = nodePositions[i];
+      final isSelected = selectedNodeIndex == i;
+
+      // Determine node color based on primary domain
+      Color nodeColor;
+      if (reflection.domains != null && reflection.domains!.isNotEmpty) {
+        final domain = GmcDomain.fromNumber(reflection.domains!.first);
+        nodeColor = domain.color;
+      } else {
+        nodeColor = MetanoiaDesignSystem.textSecondary;
+      }
+
+      // Determine node size (larger if selected or has more domains)
+      double nodeRadius = 16.0;
+      if (isSelected) {
+        nodeRadius = 20.0;
+      } else if (reflection.domains != null && reflection.domains!.length > 1) {
+        nodeRadius = 18.0;
+      }
+
+      // Draw node
+      final nodePaint = Paint()
+        ..color = nodeColor
+        ..style = PaintingStyle.fill;
+
+      canvas.drawCircle(position, nodeRadius, nodePaint);
+
+      // Draw border if selected
+      if (isSelected) {
+        final borderPaint = Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0;
+        canvas.drawCircle(position, nodeRadius + 2, borderPaint);
+      }
+
+      // Draw node label (domain number if available)
+      if (reflection.domains != null && reflection.domains!.isNotEmpty) {
+        final textPainter = TextPainter(
+          text: TextSpan(
+            text: '${reflection.domains!.first}',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        );
+        textPainter.layout();
+        textPainter.paint(
+          canvas,
+          Offset(
+            position.dx - textPainter.width / 2,
+            position.dy - textPainter.height / 2,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(NetworkGraphPainter oldDelegate) {
+    return oldDelegate.nodePositions != nodePositions ||
+        oldDelegate.selectedNodeIndex != selectedNodeIndex;
+  }
+}
