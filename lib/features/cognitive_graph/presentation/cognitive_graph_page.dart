@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -881,6 +882,7 @@ class NetworkGraphPainter extends CustomPainter {
   final GraphNode? selectedNode;
   final GraphNode? hoveredNode;
   final Color Function(Reflection, bool) getNodeColor;
+  static const ui.TextDirection _textDirection = ui.TextDirection.ltr;
 
   NetworkGraphPainter({
     required this.nodes,
@@ -952,6 +954,7 @@ class NetworkGraphPainter extends CustomPainter {
               fontWeight: FontWeight.bold,
             ),
           ),
+          textDirection: ui.TextDirection.ltr,
         );
         textPainter.layout();
         textPainter.paint(
@@ -977,6 +980,7 @@ class NetworkGraphPainter extends CustomPainter {
               fontSize: 11,
             ),
           ),
+          textDirection: ui.TextDirection.ltr,
           maxLines: 1,
         );
         textPainter.layout(maxWidth: 120);
