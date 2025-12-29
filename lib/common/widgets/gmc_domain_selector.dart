@@ -35,7 +35,11 @@ class GmcDomainSelector extends StatelessWidget {
             return FilterChip(
               label: Text(
                 domain.shortName,
-                style: const TextStyle(fontSize: 13),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isSelected ? domain.color : null,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                ),
               ),
               selected: isSelected,
               onSelected: (selected) {
@@ -49,18 +53,22 @@ class GmcDomainSelector extends StatelessWidget {
                 onChanged(newDomains);
               },
               avatar: CircleAvatar(
-                backgroundColor: isSelected ? domain.color : Colors.grey,
+                backgroundColor: isSelected ? domain.color : Colors.grey.shade400,
+                radius: 12,
                 child: Text(
                   domain.number.toString(),
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               selectedColor: domain.backgroundColor,
               checkmarkColor: domain.color,
+              side: isSelected
+                  ? BorderSide(color: domain.borderColor, width: 1.5)
+                  : BorderSide(color: Colors.grey.shade300, width: 1),
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
             );
