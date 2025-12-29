@@ -328,26 +328,6 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
       bottomNavigationBar: const BottomNavBar(),
     );
   }
-
-  Widget _buildStatItem(String text, IconData icon) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          icon,
-          size: 16,
-          color: MetanoiaDesignSystem.textSecondary,
-        ),
-        SizedBox(width: MetanoiaDesignSystem.spacingXS),
-        Text(
-          text,
-          style: MetanoiaDesignSystem.bodySmall.copyWith(
-            color: MetanoiaDesignSystem.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class Connection {
