@@ -412,7 +412,6 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
               connections: widget.connections,
               nodePositions: _nodePositions!.map((np) => np.offset).toList(),
               selectedNodeIndex: _selectedNodeIndex,
-              onNodeTap: widget.onNodeTap,
             ),
           ),
         );
@@ -506,14 +505,12 @@ class NetworkGraphPainter extends CustomPainter {
   final List<Connection> connections;
   final List<Offset> nodePositions;
   final int? selectedNodeIndex;
-  final Function(Reflection)? onNodeTap;
 
   NetworkGraphPainter({
     required this.reflections,
     required this.connections,
     required this.nodePositions,
     this.selectedNodeIndex,
-    this.onNodeTap,
   });
 
   @override
