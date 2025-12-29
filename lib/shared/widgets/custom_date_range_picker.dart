@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/design_system.dart';
+import 'gradient_scaffold.dart';
 
 /// Custom date range picker matching Figma design
 class CustomDateRangePicker extends StatefulWidget {
