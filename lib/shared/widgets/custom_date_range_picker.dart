@@ -108,7 +108,8 @@ class _CustomDateRangePickerState extends State<CustomDateRangePicker> {
     final firstDayOfMonth = DateTime(_displayedMonth.year, _displayedMonth.month, 1);
     final lastDayOfMonth = DateTime(_displayedMonth.year, _displayedMonth.month + 1, 0);
     final daysInMonth = lastDayOfMonth.day;
-    final firstWeekday = firstDayOfMonth.weekday % 7; // 0 = Sunday, 1 = Monday, etc.
+    // Convert weekday: 1=Monday -> 1, 7=Sunday -> 0
+    final firstWeekday = firstDayOfMonth.weekday == 7 ? 0 : firstDayOfMonth.weekday;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
