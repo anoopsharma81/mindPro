@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/design_system.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
+import '../../../shared/widgets/bottom_nav_bar.dart';
 import '../../reflections/data/reflection_repository.dart';
 import '../../reflections/data/reflection.dart';
 import '../../../common/models/gmc_domain.dart';
@@ -330,7 +331,7 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                         ),
                       ],
                     ),
-      // Bottom navigation is hidden for cognitive graph view (matches Figma design)
+      bottomNavigationBar: const BottomNavBar(),
     );
   }
 }
