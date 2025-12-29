@@ -201,39 +201,53 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                     )
                   : Column(
                       children: [
-                        // Legend
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: MetanoiaDesignSystem.spacingLG,
-                            vertical: MetanoiaDesignSystem.spacingMD,
-                          ),
-                          child: Wrap(
-                            spacing: MetanoiaDesignSystem.spacingMD,
-                            runSpacing: MetanoiaDesignSystem.spacingSM,
-                            alignment: WrapAlignment.center,
-                            children: GmcDomain.values.map((domain) {
-                              return Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 12,
-                                    height: 12,
-                                    decoration: BoxDecoration(
-                                      color: domain.color,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  SizedBox(width: MetanoiaDesignSystem.spacingXS),
-                                  Text(
-                                    domain.shortName,
-                                    style: MetanoiaDesignSystem.bodySmall.copyWith(
-                                      color: MetanoiaDesignSystem.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }).toList(),
-                          ),
+                        // Legend - framed by horizontal lines
+                        Column(
+                          children: [
+                            // Top horizontal line
+                            Container(
+                              height: 1,
+                              color: MetanoiaDesignSystem.borderLight.withOpacity(0.3),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: MetanoiaDesignSystem.spacingLG,
+                                vertical: MetanoiaDesignSystem.spacingMD,
+                              ),
+                              child: Wrap(
+                                spacing: MetanoiaDesignSystem.spacingMD,
+                                runSpacing: MetanoiaDesignSystem.spacingSM,
+                                alignment: WrapAlignment.center,
+                                children: GmcDomain.values.map((domain) {
+                                  return Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 12,
+                                        height: 12,
+                                        decoration: BoxDecoration(
+                                          color: domain.color,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      SizedBox(width: MetanoiaDesignSystem.spacingXS),
+                                      Text(
+                                        domain.shortName,
+                                        style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                          color: MetanoiaDesignSystem.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                            // Bottom horizontal line
+                            Container(
+                              height: 1,
+                              color: MetanoiaDesignSystem.borderLight.withOpacity(0.3),
+                            ),
+                          ],
                         ),
 
                         // Instruction Box
@@ -288,9 +302,24 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _buildStatItem('${_reflections.length} Reflections', Icons.description),
-                              _buildStatItem('${connections.length} Connections', Icons.link),
-                              _buildStatItem('${themes.length} Themes', Icons.category),
+                              Text(
+                                '${_reflections.length} Reflections',
+                                style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                  color: MetanoiaDesignSystem.textSecondary,
+                                ),
+                              ),
+                              Text(
+                                '${connections.length} Connections',
+                                style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                  color: MetanoiaDesignSystem.textSecondary,
+                                ),
+                              ),
+                              Text(
+                                '${themes.length} Themes',
+                                style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                  color: MetanoiaDesignSystem.textSecondary,
+                                ),
+                              ),
                             ],
                           ),
                         ),
