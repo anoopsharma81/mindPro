@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../auth/auth_provider.dart';
 import '../../shared/widgets/bottom_nav_bar.dart';
+import '../../shared/widgets/gradient_scaffold.dart';
 import '../reflections/presentation/voice_note_flow_page.dart';
 import '../reflections/presentation/widgets/document_source_selector.dart';
 import '../reflections/presentation/reflection_from_document_page.dart';
@@ -13,6 +14,7 @@ import '../../core/logger.dart';
 import '../../common/utils/text_validator.dart';
 import '../collective_reflection/data/collective_reflection_repository.dart';
 import '../collective_reflection/data/collective_reflection.dart';
+import '../../core/design_system.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -480,10 +482,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       });
     });
     
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C2F37),
+    return GradientScaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0C2F37),
         elevation: 0,
         actions: [
           // Profile menu with avatar
@@ -694,9 +694,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       children: [
                         Text(
                           'Recent Collective Reflections',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: const Color(0xFFF5F3F0),
-                            fontWeight: FontWeight.w600,
+                          style: MetanoiaDesignSystem.titleMedium.copyWith(
+                            color: MetanoiaDesignSystem.textPrimary,
+                            fontWeight: MetanoiaDesignSystem.semiBold,
                           ),
                         ),
                         TextButton(
@@ -720,7 +720,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                             width: 200,
                             margin: const EdgeInsets.only(right: 12),
                             child: Card(
-                              color: const Color(0xFF1A3A42),
                               child: InkWell(
                                 onTap: () => context.go('/collective-reflection/saved'),
                                 borderRadius: BorderRadius.circular(12),
@@ -809,82 +808,79 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           }
                           return Text(
                             'Hello, $firstName',
-                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: const Color(0xFFF5F3F0), // Pearl white
-                              fontWeight: FontWeight.w600,
+                            style: MetanoiaDesignSystem.headlineMedium.copyWith(
+                              color: MetanoiaDesignSystem.textPrimary,
+                              fontWeight: MetanoiaDesignSystem.semiBold,
                             ),
                             textAlign: TextAlign.center,
                           );
                         },
-                        loading: () => const CircularProgressIndicator(),
+                        loading: () => CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            MetanoiaDesignSystem.textPrimary,
+                          ),
+                        ),
                         error: (_, __) => Text(
                           'Hello, ${user?.email?.split('@').first ?? "User"}',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: const Color(0xFFF5F3F0), // Pearl white
-                            fontWeight: FontWeight.w600,
+                          style: MetanoiaDesignSystem.headlineMedium.copyWith(
+                            color: MetanoiaDesignSystem.textPrimary,
+                            fontWeight: MetanoiaDesignSystem.semiBold,
                           ),
                           textAlign: TextAlign.center,
                         ),
                       ),
-                      const SizedBox(height: 64),
+                      SizedBox(height: MetanoiaDesignSystem.spacingXXXL),
                       Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(30),
+                          color: MetanoiaDesignSystem.textPrimary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusRound),
                           border: Border.all(
-                            color: _isFocused 
-                                ? const Color(0xFFF5F3F0)
-                                : const Color(0xFFF5F3F0).withValues(alpha: 0.3),
+                            color: _isFocused
+                                ? MetanoiaDesignSystem.textPrimary
+                                : MetanoiaDesignSystem.borderDark,
                             width: _isFocused ? 2 : 1.5,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 15,
-                              spreadRadius: 2,
-                            ),
-                          ],
+                          boxShadow: MetanoiaDesignSystem.shadowLG,
                         ),
                         child: TextField(
                           controller: _searchController,
                           focusNode: _searchFocusNode,
                           enabled: !_isProcessing,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: const Color(0xFFF5F3F0),
+                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                            color: MetanoiaDesignSystem.textPrimary,
                             letterSpacing: 0.3,
                           ),
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
                             hintText: 'Type to create a reflection with Metanoia...',
-                            hintStyle: TextStyle(
-                              color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
+                            hintStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                              color: MetanoiaDesignSystem.textSecondary,
                             ),
                             filled: false,
                             prefixIcon: _isProcessing
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 20,
                                     height: 20,
                                     child: Padding(
-                                      padding: EdgeInsets.all(12),
+                                      padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
                                         valueColor: AlwaysStoppedAnimation<Color>(
-                                          Color(0xFFF5F3F0),
+                                          MetanoiaDesignSystem.textPrimary,
                                         ),
                                       ),
                                     ),
                                   )
                                 : Icon(
                                     Icons.psychology,
-                                    color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
+                                    color: MetanoiaDesignSystem.textSecondary,
                                     size: 20,
                                   ),
                             suffixIcon: _hasText && !_isProcessing
                                 ? IconButton(
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.arrow_forward,
-                                      color: Color(0xFFF5F3F0),
+                                      color: MetanoiaDesignSystem.textPrimary,
                                       size: 20,
                                     ),
                                     onPressed: () => _createReflectionFromText(_searchController.text),
@@ -894,7 +890,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                                     ? IconButton(
                                         icon: Icon(
                                           Icons.add,
-                                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
+                                          color: MetanoiaDesignSystem.textSecondary,
                                           size: 20,
                                         ),
                                         onPressed: () => _showCreationOptions(context),
@@ -905,9 +901,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             disabledBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 16,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: MetanoiaDesignSystem.spacingMD + 4,
+                              vertical: MetanoiaDesignSystem.spacingMD,
                             ),
                           ),
                           onSubmitted: (value) {

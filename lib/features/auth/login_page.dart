@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'auth_provider.dart';
 import '../profile/profile_model.dart';
 import '../profile/profile_repository.dart';
+import '../../core/design_system.dart';
+import '../../shared/widgets/gradient_background.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -131,201 +133,284 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   
   @override
   Widget build(BuildContext context) {
-    const backgroundColor = Color(0xFF0C2F37);
-    const textColor = Color(0xFFF5F3F0);
-    const buttonBackgroundColor = Colors.black;
-    
     return Scaffold(
-      backgroundColor: backgroundColor,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Metanoia Logo
-                  _MetanoiaLogo(textColor: textColor),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Metanoia',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: textColor,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Reflective intelligence',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: textColor.withOpacity(0.9),
-                      letterSpacing: 0.5,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 48),
-                  
-                  // Email field
-                  TextFormField(
-                    controller: _emailController,
-                    style: const TextStyle(color: textColor),
-                    decoration: InputDecoration(
-                      labelText: 'Email',
-                      labelStyle: const TextStyle(color: textColor),
-                      border: OutlineInputBorder(
-                        borderSide: const BorderSide(color: textColor),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: textColor.withOpacity(0.5)),
-                      ),
-                      focusedBorder: const OutlineInputBorder(
-                        borderSide: BorderSide(color: textColor),
-                      ),
-                      prefixIcon: const Icon(Icons.email, color: textColor),
-                    ),
-                    keyboardType: TextInputType.emailAddress,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your email';
-                      }
-                      if (!value.contains('@')) {
-                        return 'Please enter a valid email';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  
-                  // Password field
-                  TextFormField(
-                    controller: _passwordController,
-                    style: const TextStyle(color: textColor),
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      labelStyle: const TextStyle(color: textColor),
-                      border: OutlineInputBorder(
-                        borderSide: const BorderSide(color: textColor),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: textColor.withOpacity(0.5)),
-                      ),
-                      focusedBorder: const OutlineInputBorder(
-                        borderSide: BorderSide(color: textColor),
-                      ),
-                      prefixIcon: const Icon(Icons.lock, color: textColor),
-                    ),
-                    obscureText: true,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your password';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  
-                  // Error message
-                  if (_errorMessage != null) ...[
+      body: GradientBackground(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Metanoia Logo
+                    _MetanoiaLogo(textColor: MetanoiaDesignSystem.textPrimary),
+                    SizedBox(height: MetanoiaDesignSystem.spacingLG),
                     Text(
-                      _errorMessage!,
-                      style: const TextStyle(
-                        color: Colors.red,
+                      'Metanoia',
+                      style: MetanoiaDesignSystem.headlineMedium.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
+                        fontWeight: MetanoiaDesignSystem.bold,
+                        letterSpacing: 1.2,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
-                  ],
-                  
-                  // Sign in button
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _signIn,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: buttonBackgroundColor,
-                      foregroundColor: textColor,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                    Text(
+                      'Reflective intelligence',
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
+                        letterSpacing: 0.5,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(textColor),
+                    SizedBox(height: MetanoiaDesignSystem.spacingXXL),
+                  
+                    // Email field
+                    TextFormField(
+                      controller: _emailController,
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Email',
+                        labelStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                          color: MetanoiaDesignSystem.textPrimary,
+                        ),
+                        hintStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                          color: MetanoiaDesignSystem.textSecondary,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                          borderSide: BorderSide(color: MetanoiaDesignSystem.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                          borderSide: BorderSide(color: MetanoiaDesignSystem.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                          borderSide: BorderSide(
+                            color: MetanoiaDesignSystem.primary,
+                            width: 2,
+                          ),
+                        ),
+                        prefixIcon: Icon(
+                          Icons.email,
+                          color: MetanoiaDesignSystem.textPrimary,
+                        ),
+                        filled: false,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: MetanoiaDesignSystem.spacingMD,
+                          vertical: MetanoiaDesignSystem.spacingMD,
+                        ),
+                      ),
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your email';
+                        }
+                        if (!value.contains('@')) {
+                          return 'Please enter a valid email';
+                        }
+                        return null;
+                      },
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                    
+                    // Password field
+                    TextFormField(
+                      controller: _passwordController,
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        labelStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                          color: MetanoiaDesignSystem.textPrimary,
+                        ),
+                        hintStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                          color: MetanoiaDesignSystem.textSecondary,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                          borderSide: BorderSide(color: MetanoiaDesignSystem.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                          borderSide: BorderSide(color: MetanoiaDesignSystem.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                          borderSide: BorderSide(
+                            color: MetanoiaDesignSystem.primary,
+                            width: 2,
+                          ),
+                        ),
+                        prefixIcon: Icon(
+                          Icons.lock,
+                          color: MetanoiaDesignSystem.textPrimary,
+                        ),
+                        filled: false,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: MetanoiaDesignSystem.spacingMD,
+                          vertical: MetanoiaDesignSystem.spacingMD,
+                        ),
+                      ),
+                      obscureText: true,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your password';
+                        }
+                        return null;
+                      },
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingLG),
+                  
+                    // Error message
+                    if (_errorMessage != null) ...[
+                      Container(
+                        padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                        decoration: BoxDecoration(
+                          color: MetanoiaDesignSystem.error.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                          border: Border.all(
+                            color: MetanoiaDesignSystem.error.withOpacity(0.3),
+                          ),
+                        ),
+                        child: Text(
+                          _errorMessage!,
+                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                            color: MetanoiaDesignSystem.error,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                    ],
+                    
+                    // Sign in button
+                    ElevatedButton(
+                      onPressed: _isLoading ? null : _signIn,
+                      style: MetanoiaDesignSystem.primaryButtonStyle.copyWith(
+                        backgroundColor: WidgetStateProperty.all(MetanoiaDesignSystem.primary),
+                        foregroundColor: WidgetStateProperty.all(MetanoiaDesignSystem.textOnDark),
+                        padding: WidgetStateProperty.all(
+                          EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingMD),
+                        ),
+                      ),
+                      child: _isLoading
+                          ? SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  MetanoiaDesignSystem.textPrimary,
+                                ),
+                              ),
+                            )
+                          : Text(
+                              'Sign In',
+                              style: MetanoiaDesignSystem.labelLarge.copyWith(
+                                color: MetanoiaDesignSystem.textPrimary,
+                              ),
                             ),
-                          )
-                        : const Text(
-                            'Sign In',
-                            style: TextStyle(
-                              color: textColor,
-                              fontSize: 16,
+                    ),
+                    
+                    // Divider
+                    SizedBox(height: MetanoiaDesignSystem.spacingLG),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Divider(color: MetanoiaDesignSystem.border),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: MetanoiaDesignSystem.spacingMD,
+                          ),
+                          child: Text(
+                            'OR',
+                            style: MetanoiaDesignSystem.bodySmall.copyWith(
+                              color: MetanoiaDesignSystem.textSecondary,
                             ),
                           ),
-                  ),
-                  
-                  // Divider
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(child: Divider(color: textColor.withOpacity(0.3))),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          'OR',
-                          style: TextStyle(
-                            color: textColor.withOpacity(0.7),
-                            fontSize: 14,
+                        ),
+                        Expanded(
+                          child: Divider(color: MetanoiaDesignSystem.border),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingLG),
+                    
+                    // OAuth Sign-In Buttons
+                    // Google Sign-In
+                    OutlinedButton.icon(
+                      onPressed: _isLoading ? null : () => _signInWithOAuth('google'),
+                      icon: Icon(
+                        Icons.login,
+                        size: 20,
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                      label: Text(
+                        'Continue with Google',
+                        style: MetanoiaDesignSystem.labelMedium.copyWith(
+                          color: MetanoiaDesignSystem.textPrimary,
+                        ),
+                      ),
+                      style: MetanoiaDesignSystem.secondaryButtonStyle.copyWith(
+                        side: WidgetStateProperty.all(
+                          BorderSide(color: MetanoiaDesignSystem.borderDark),
+                        ),
+                        padding: WidgetStateProperty.all(
+                          EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingMD - 2),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                    
+                    // Apple Sign-In (iOS/macOS only - hidden on web)
+                    if (!kIsWeb)
+                      OutlinedButton.icon(
+                        onPressed: _isLoading ? null : () => _signInWithOAuth('apple'),
+                        icon: Icon(
+                          Icons.apple,
+                          size: 20,
+                          color: MetanoiaDesignSystem.textPrimary,
+                        ),
+                        label: Text(
+                          'Continue with Apple',
+                          style: MetanoiaDesignSystem.labelMedium.copyWith(
+                            color: MetanoiaDesignSystem.textPrimary,
+                          ),
+                        ),
+                        style: MetanoiaDesignSystem.secondaryButtonStyle.copyWith(
+                          side: WidgetStateProperty.all(
+                            BorderSide(color: MetanoiaDesignSystem.borderDark),
+                          ),
+                          padding: WidgetStateProperty.all(
+                            EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingMD - 2),
                           ),
                         ),
                       ),
-                      Expanded(child: Divider(color: textColor.withOpacity(0.3))),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  
-                  // OAuth Sign-In Buttons
-                  // Google Sign-In
-                  OutlinedButton.icon(
-                    onPressed: _isLoading ? null : () => _signInWithOAuth('google'),
-                    icon: const Icon(Icons.login, size: 20),
-                    label: const Text('Continue with Google'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: textColor,
-                      side: BorderSide(color: textColor.withOpacity(0.5)),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  
-                  // Apple Sign-In (iOS/macOS only - hidden on web)
-                  // Note: Apple Sign-In on web requires complex Apple Developer Console setup
-                  // For now, we only show it on native platforms where it works out of the box
-                  if (!kIsWeb)
-                    OutlinedButton.icon(
-                      onPressed: _isLoading ? null : () => _signInWithOAuth('apple'),
-                      icon: const Icon(Icons.apple, size: 20),
-                      label: const Text('Continue with Apple'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textColor,
-                        side: BorderSide(color: textColor.withOpacity(0.5)),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                    
+                    SizedBox(height: MetanoiaDesignSystem.spacingLG),
+                    
+                    // Sign up link
+                    TextButton(
+                      onPressed: () => context.go('/signup'),
+                      child: Text(
+                        'Don\'t have an account? Sign up',
+                        style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                          color: MetanoiaDesignSystem.textPrimary,
+                        ),
                       ),
                     ),
-                  
-                  // Sign up link
-                  TextButton(
-                    onPressed: () => context.go('/signup'),
-                    child: const Text(
-                      'Don\'t have an account? Sign up',
-                      style: TextStyle(color: textColor),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
