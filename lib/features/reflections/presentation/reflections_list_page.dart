@@ -7,8 +7,10 @@ import '../data/reflection.dart';
 import '../../../common/widgets/gmc_domain_selector.dart';
 import '../../../common/widgets/empty_state.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 import '../../../features/auth/auth_provider.dart';
 import '../../../core/logger.dart';
+import '../../../core/design_system.dart';
 import 'voice_note_flow_page.dart';
 import 'widgets/document_source_selector.dart';
 import 'reflection_from_document_page.dart';
@@ -248,25 +250,34 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
       }
     });
     
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
-        title: const Text('Reflections'),
+        title: Text(
+          'Reflections',
+          style: MetanoiaDesignSystem.titleLarge.copyWith(
+            color: MetanoiaDesignSystem.textOnLight,
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(
+            Icons.arrow_back,
+            color: MetanoiaDesignSystem.textOnLight,
+          ),
           onPressed: () => context.go('/'),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline),
+            icon: Icon(
+              Icons.add,
+              color: MetanoiaDesignSystem.textOnLight,
+            ),
             onPressed: _showCreateOptions,
             tooltip: 'Create Reflection',
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        mini: true,
-        heroTag: 'voice',
-        backgroundColor: Colors.red.shade700,
+        backgroundColor: Colors.red.shade600,
         onPressed: () {
           Navigator.push(
             context,
@@ -275,16 +286,38 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
             ),
           );
         },
-        child: const Icon(Icons.mic, color: Colors.white),
+        child: Icon(
+          Icons.mic,
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
       ),
       body: Column(children: [
+        // Search bar
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search), hintText: 'Search'
+          padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+          child: Container(
+            decoration: MetanoiaDesignSystem.translucentCardDecoration,
+            child: TextField(
+              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+              decoration: InputDecoration(
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: MetanoiaDesignSystem.textSecondary,
+                ),
+                hintText: 'Search',
+                hintStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                  color: MetanoiaDesignSystem.textSecondary,
+                ),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: MetanoiaDesignSystem.spacingMD,
+                  vertical: MetanoiaDesignSystem.spacingMD,
+                ),
+              ),
+              onChanged: (v){ _q=v; _load(); },
             ),
-            onChanged: (v){ _q=v; _load(); },
           ),
         ),
         Expanded(
