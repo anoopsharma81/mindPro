@@ -585,7 +585,7 @@ class _LearningNetworkGraphState extends State<LearningNetworkGraph> with Single
               onTapUp: _handleTapUp,
               child: MouseRegion(
                 onHover: _handleMouseHover,
-                onExit: () {
+                onExit: (event) {
                   setState(() {
                     _hoveredNode = null;
                   });
@@ -944,15 +944,15 @@ class NetworkGraphPainter extends CustomPainter {
       // Draw contributor count if present (for collective reflections)
       if (node.reflection.tags.contains('collective-reflection')) {
         final textPainter = TextPainter(
-          text: TextSpan(
+          text: const TextSpan(
             text: '1', // Could be dynamic based on actual contributor count
             style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white,
               fontSize: 12,
               fontWeight: FontWeight.bold,
             ),
           ),
-          textDirection: TextDirection.ltr,
+          textDirection: TextDirection.leftToRight,
         );
         textPainter.layout();
         textPainter.paint(
@@ -978,7 +978,7 @@ class NetworkGraphPainter extends CustomPainter {
               fontSize: 11,
             ),
           ),
-          textDirection: TextDirection.ltr,
+          textDirection: TextDirection.leftToRight,
           maxLines: 1,
         );
         textPainter.layout(maxWidth: 120);
