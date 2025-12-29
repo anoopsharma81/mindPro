@@ -5,6 +5,8 @@ import '../auth/auth_provider.dart';
 import 'profile_model.dart';
 import 'year_editor.dart';
 import '../../shared/widgets/bottom_nav_bar.dart';
+import '../../shared/widgets/gradient_scaffold.dart';
+import '../../core/design_system.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -87,17 +89,28 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       }
     });
     
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(
+          'Profile',
+          style: MetanoiaDesignSystem.titleLarge.copyWith(
+            color: MetanoiaDesignSystem.textOnLight,
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(
+            Icons.arrow_back,
+            color: MetanoiaDesignSystem.textOnLight,
+          ),
           onPressed: () => context.go('/'),
         ),
         actions: [
           if (!_isEditing)
             IconButton(
-              icon: const Icon(Icons.edit),
+              icon: Icon(
+                Icons.edit,
+                color: MetanoiaDesignSystem.textOnLight,
+              ),
               onPressed: () {
                 // Initialize controllers before entering edit mode
                 profileAsync.whenData((profile) {
@@ -111,7 +124,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
           if (_isEditing)
             IconButton(
-              icon: const Icon(Icons.close),
+              icon: Icon(
+                Icons.close,
+                color: MetanoiaDesignSystem.textOnLight,
+              ),
               onPressed: () {
                 // Reset to profile values when canceling
                 profileAsync.whenData((profile) {
@@ -132,134 +148,196 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         data: (profile) {
           
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Profile section
-                Card(
-                  color: Colors.white, // White background for card
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Clinician Information',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: Colors.black87,
-                          ),
+                Container(
+                  decoration: MetanoiaDesignSystem.translucentCardDecoration,
+                  padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Clinician Information',
+                        style: MetanoiaDesignSystem.headlineSmall.copyWith(
+                          color: MetanoiaDesignSystem.textPrimary,
+                          fontWeight: MetanoiaDesignSystem.bold,
                         ),
-                        const SizedBox(height: 16),
+                      ),
+                      SizedBox(height: MetanoiaDesignSystem.spacingLG),
                         
                         // Display name
                         _isEditing
                           ? TextField(
                               controller: _displayNameController,
-                              style: const TextStyle(color: Colors.black87),
+                              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                color: MetanoiaDesignSystem.textPrimary,
+                              ),
                               decoration: InputDecoration(
                                 labelText: 'Full Name',
-                                labelStyle: const TextStyle(color: Colors.black54),
-                                border: const OutlineInputBorder(),
-                                prefixIcon: const Icon(Icons.person, color: Colors.black54),
-                                enabledBorder: const OutlineInputBorder(
-                                  borderSide: BorderSide(color: Colors.black26),
+                                labelStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                  color: MetanoiaDesignSystem.textSecondary,
                                 ),
-                                focusedBorder: const OutlineInputBorder(
-                                  borderSide: BorderSide(color: Colors.black54),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                  borderSide: BorderSide(color: MetanoiaDesignSystem.borderLight),
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.person,
+                                  color: MetanoiaDesignSystem.textSecondary,
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                  borderSide: BorderSide(color: MetanoiaDesignSystem.borderLight),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                  borderSide: BorderSide(color: MetanoiaDesignSystem.accentTeal, width: 2),
                                 ),
                               ),
                             )
-                          : ListTile(
-                              leading: const Icon(Icons.person, color: Colors.black87),
-                              title: const Text(
-                                'Full Name',
-                                style: TextStyle(
-                                  color: Colors.black54,
-                                  fontSize: 12,
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.person,
+                                      color: MetanoiaDesignSystem.textSecondary,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                    Text(
+                                      'Full Name',
+                                      style: MetanoiaDesignSystem.labelSmall.copyWith(
+                                        color: MetanoiaDesignSystem.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              subtitle: Text(
-                                _displayNameController.text.isEmpty 
-                                  ? 'Not set' 
-                                  : _displayNameController.text,
-                                style: const TextStyle(
-                                  color: Colors.black87,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
+                                SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                                Padding(
+                                  padding: EdgeInsets.only(left: MetanoiaDesignSystem.spacingSM + 20),
+                                  child: Text(
+                                    _displayNameController.text.isEmpty 
+                                      ? 'Not set' 
+                                      : _displayNameController.text,
+                                    style: MetanoiaDesignSystem.bodyLarge.copyWith(
+                                      color: MetanoiaDesignSystem.textPrimary,
+                                      fontWeight: MetanoiaDesignSystem.medium,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              contentPadding: EdgeInsets.zero,
+                              ],
                             ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: MetanoiaDesignSystem.spacingLG),
                         
                         // GMC number
                         _isEditing
                           ? TextField(
                               controller: _gmcNumberController,
-                              style: const TextStyle(color: Colors.black87),
+                              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                color: MetanoiaDesignSystem.textPrimary,
+                              ),
                               decoration: InputDecoration(
                                 labelText: 'GMC Number',
-                                labelStyle: const TextStyle(color: Colors.black54),
-                                border: const OutlineInputBorder(),
-                                prefixIcon: const Icon(Icons.badge, color: Colors.black54),
-                                enabledBorder: const OutlineInputBorder(
-                                  borderSide: BorderSide(color: Colors.black26),
+                                labelStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                  color: MetanoiaDesignSystem.textSecondary,
                                 ),
-                                focusedBorder: const OutlineInputBorder(
-                                  borderSide: BorderSide(color: Colors.black54),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                  borderSide: BorderSide(color: MetanoiaDesignSystem.borderLight),
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.badge,
+                                  color: MetanoiaDesignSystem.textSecondary,
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                  borderSide: BorderSide(color: MetanoiaDesignSystem.borderLight),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                  borderSide: BorderSide(color: MetanoiaDesignSystem.accentTeal, width: 2),
                                 ),
                               ),
                             )
-                          : ListTile(
-                              leading: const Icon(Icons.badge, color: Colors.black87),
-                              title: const Text(
-                                'GMC Number',
-                                style: TextStyle(
-                                  color: Colors.black54,
-                                  fontSize: 12,
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.badge,
+                                      color: MetanoiaDesignSystem.textSecondary,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                    Text(
+                                      'GMC Number',
+                                      style: MetanoiaDesignSystem.labelSmall.copyWith(
+                                        color: MetanoiaDesignSystem.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              subtitle: Text(
-                                _gmcNumberController.text.isEmpty 
-                                  ? 'Not set' 
-                                  : _gmcNumberController.text,
-                                style: const TextStyle(
-                                  color: Colors.black87,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
+                                SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                                Padding(
+                                  padding: EdgeInsets.only(left: MetanoiaDesignSystem.spacingSM + 20),
+                                  child: Text(
+                                    _gmcNumberController.text.isEmpty 
+                                      ? 'Not set' 
+                                      : _gmcNumberController.text,
+                                    style: MetanoiaDesignSystem.bodyLarge.copyWith(
+                                      color: MetanoiaDesignSystem.textPrimary,
+                                      fontWeight: MetanoiaDesignSystem.medium,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              contentPadding: EdgeInsets.zero,
+                              ],
                             ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: MetanoiaDesignSystem.spacingLG),
                         
                         // Default year
                         if (profile != null)
-                          ListTile(
-                            leading: const Icon(
-                              Icons.calendar_today,
-                              color: Colors.black87,
-                            ),
-                            title: const Text(
-                              'Default Year',
-                              style: TextStyle(
-                                color: Colors.black87,
-                                fontWeight: FontWeight.w500,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today,
+                                    color: MetanoiaDesignSystem.textSecondary,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                  Text(
+                                    'Default Year',
+                                    style: MetanoiaDesignSystem.labelSmall.copyWith(
+                                      color: MetanoiaDesignSystem.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            subtitle: Text(
-                              profile.defaultYear,
-                              style: const TextStyle(
-                                color: Colors.black54,
+                              SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                              Padding(
+                                padding: EdgeInsets.only(left: MetanoiaDesignSystem.spacingSM + 20),
+                                child: Text(
+                                  profile.defaultYear,
+                                  style: MetanoiaDesignSystem.bodyLarge.copyWith(
+                                    color: MetanoiaDesignSystem.textPrimary,
+                                    fontWeight: MetanoiaDesignSystem.medium,
+                                  ),
+                                ),
                               ),
-                            ),
-                            contentPadding: EdgeInsets.zero,
+                            ],
                           ),
                         
                         // Save/Cancel buttons
                         if (_isEditing) ...[
-                          const SizedBox(height: 16),
+                          SizedBox(height: MetanoiaDesignSystem.spacingLG),
                           Row(
                             children: [
                               Expanded(
@@ -276,30 +354,49 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                     setState(() => _isEditing = false);
                                   },
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.black87,
-                                    side: const BorderSide(color: Colors.black54),
+                                    foregroundColor: MetanoiaDesignSystem.textPrimary,
+                                    side: BorderSide(color: MetanoiaDesignSystem.borderLight),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                    ),
+                                    padding: EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingMD),
                                   ),
-                                  child: const Text('Cancel', style: TextStyle(color: Colors.black87)),
+                                  child: Text(
+                                    'Cancel',
+                                    style: MetanoiaDesignSystem.labelLarge.copyWith(
+                                      color: MetanoiaDesignSystem.textPrimary,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              SizedBox(width: MetanoiaDesignSystem.spacingSM),
                               Expanded(
-                                child: FilledButton(
+                                child: ElevatedButton(
                                   onPressed: _isSaving ? null : _saveProfile,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFF0C2F37),
-                                    foregroundColor: Colors.white,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: MetanoiaDesignSystem.accentTeal,
+                                    foregroundColor: MetanoiaDesignSystem.textPrimary,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                    ),
+                                    padding: EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingMD),
                                   ),
                                   child: _isSaving
-                                    ? const SizedBox(
-                                        height: 16,
-                                        width: 16,
+                                    ? SizedBox(
+                                        height: 20,
+                                        width: 20,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.white,
+                                          color: MetanoiaDesignSystem.textPrimary,
                                         ),
                                       )
-                                    : const Text('Save'),
+                                    : Text(
+                                        'Save',
+                                        style: MetanoiaDesignSystem.labelLarge.copyWith(
+                                          color: MetanoiaDesignSystem.textPrimary,
+                                          fontWeight: MetanoiaDesignSystem.semiBold,
+                                        ),
+                                      ),
                                 ),
                               ),
                             ],
@@ -308,68 +405,101 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
+                SizedBox(height: MetanoiaDesignSystem.spacingMD),
                 
                 // Years section
-                Card(
-                  color: Colors.white, // White background for card
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'Appraisal Years',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: Colors.black87,
-                              ),
+                Container(
+                  decoration: MetanoiaDesignSystem.translucentCardDecoration,
+                  padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'Appraisal Years',
+                            style: MetanoiaDesignSystem.headlineSmall.copyWith(
+                              color: MetanoiaDesignSystem.textPrimary,
+                              fontWeight: MetanoiaDesignSystem.bold,
                             ),
-                            const Spacer(),
-                            IconButton(
-                              icon: const Icon(Icons.add),
+                          ),
+                          const Spacer(),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: MetanoiaDesignSystem.accentTeal.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
+                            ),
+                            child: IconButton(
+                              icon: Icon(
+                                Icons.add,
+                                color: MetanoiaDesignSystem.accentTeal,
+                              ),
                               onPressed: () => _createNewYear(context),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: MetanoiaDesignSystem.spacingLG),
                         
                         availableYears.when(
                           data: (years) => years.isEmpty
-                            ? const Text(
+                            ? Text(
                                 'No years configured yet',
-                                style: TextStyle(
-                                  color: Colors.black54,
+                                style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                  color: MetanoiaDesignSystem.textSecondary,
                                 ),
                               )
                             : Column(
-                                children: years.map((year) => ListTile(
-                                  leading: const Icon(
-                                    Icons.event,
-                                    color: Colors.black87,
-                                  ),
-                                  title: Text(
-                                    year,
-                                    style: const TextStyle(
-                                      color: Colors.black87,
-                                      fontWeight: FontWeight.w500,
+                                children: years.map((year) => Padding(
+                                  padding: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingSM),
+                                  child: InkWell(
+                                    onTap: () => _editYear(context, year),
+                                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                    child: Container(
+                                      padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                                      decoration: BoxDecoration(
+                                        color: MetanoiaDesignSystem.surfaceDark.withOpacity(0.3),
+                                        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                        border: Border.all(
+                                          color: MetanoiaDesignSystem.borderLight,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.event,
+                                            color: MetanoiaDesignSystem.accentTeal,
+                                            size: 20,
+                                          ),
+                                          SizedBox(width: MetanoiaDesignSystem.spacingMD),
+                                          Text(
+                                            year,
+                                            style: MetanoiaDesignSystem.titleSmall.copyWith(
+                                              color: MetanoiaDesignSystem.textPrimary,
+                                              fontWeight: MetanoiaDesignSystem.medium,
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          Icon(
+                                            Icons.chevron_right,
+                                            color: MetanoiaDesignSystem.textSecondary,
+                                            size: 20,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                  trailing: const Icon(
-                                    Icons.chevron_right,
-                                    color: Colors.black87,
-                                  ),
-                                  onTap: () => _editYear(context, year),
-                                  contentPadding: EdgeInsets.zero,
                                 )).toList(),
                               ),
-                          loading: () => const CircularProgressIndicator(),
+                          loading: () => Center(
+                            child: CircularProgressIndicator(
+                              color: MetanoiaDesignSystem.accentTeal,
+                            ),
+                          ),
                           error: (_, __) => Text(
                             'Error loading years',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
+                            style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                              color: MetanoiaDesignSystem.semanticError,
                             ),
                           ),
                         ),
@@ -381,12 +511,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => Center(
+          child: CircularProgressIndicator(
+            color: MetanoiaDesignSystem.accentTeal,
+          ),
+        ),
         error: (error, stack) => Center(
           child: Text(
             'Error: $error',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.error,
+            style: MetanoiaDesignSystem.bodyMedium.copyWith(
+              color: MetanoiaDesignSystem.semanticError,
             ),
           ),
         ),
