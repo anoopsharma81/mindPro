@@ -339,9 +339,17 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
   Widget build(BuildContext context) {
     return GradientScaffold(
       appBar: AppBar(
-        title: const Text('Collective Reflection'),
+        title: Text(
+          'Collective Reflection',
+          style: MetanoiaDesignSystem.titleLarge.copyWith(
+            color: MetanoiaDesignSystem.textOnLight,
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(
+            Icons.arrow_back,
+            color: MetanoiaDesignSystem.textOnLight,
+          ),
           onPressed: () => context.go('/'),
         ),
         actions: [
@@ -670,17 +678,32 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
         _loadReflections(); // This will set _hasLoadedReflections = true
       },
       style: OutlinedButton.styleFrom(
-        backgroundColor: isSelected ? Colors.blue.shade50 : null,
+        backgroundColor: isSelected
+            ? MetanoiaDesignSystem.accentTeal.withOpacity(0.2)
+            : Colors.transparent,
         side: BorderSide(
-          color: isSelected ? Colors.blue : Colors.grey.shade300,
+          color: isSelected
+              ? MetanoiaDesignSystem.accentTeal
+              : MetanoiaDesignSystem.borderLight,
           width: isSelected ? 2 : 1,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: MetanoiaDesignSystem.spacingMD,
+          vertical: MetanoiaDesignSystem.spacingSM,
         ),
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: isSelected ? Colors.blue.shade700 : Colors.grey.shade700,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        style: MetanoiaDesignSystem.labelMedium.copyWith(
+          color: isSelected
+              ? MetanoiaDesignSystem.accentTeal
+              : MetanoiaDesignSystem.textSecondary,
+          fontWeight: isSelected
+              ? MetanoiaDesignSystem.semiBold
+              : MetanoiaDesignSystem.regular,
         ),
       ),
     );
