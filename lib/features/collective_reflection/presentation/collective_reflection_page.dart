@@ -11,6 +11,8 @@ import '../data/collective_reflection_repository.dart';
 import '../../../services/api_service.dart';
 import '../../../core/logger.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
+import '../../../shared/widgets/custom_date_range_picker.dart';
 
 enum TimeframePreset {
   thisMonth,
@@ -171,12 +173,18 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
       end: now,
     );
     
-    final picked = await showDateRangePicker(
-      context: context,
-      initialDateRange: initialRange,
-      firstDate: DateTime(2020),
-      lastDate: now,
-      helpText: 'Select date range',
+    final picked = await Navigator.push<DateTimeRange>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CustomDateRangePicker(
+          initialDateRange: initialRange,
+          firstDate: DateTime(2020),
+          lastDate: now,
+          onDateRangeSelected: (range) {
+            Navigator.of(context).pop(range);
+          },
+        ),
+      ),
     );
     
     if (picked != null) {
@@ -331,7 +339,7 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Collective Reflection'),
         leading: IconButton(
