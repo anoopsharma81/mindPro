@@ -283,6 +283,9 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                             child: CognitiveNetworkGraph(
                               reflections: _reflections,
                               connections: connections,
+                              onNodeTap: (reflection) {
+                                context.go('/reflections/${reflection.id}');
+                              },
                             ),
                           ),
                         ),
@@ -325,7 +328,7 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
                         ),
                       ],
                     ),
-      bottomNavigationBar: const BottomNavBar(),
+      // Bottom navigation is hidden for cognitive graph view (matches Figma design)
     );
   }
 }
@@ -340,11 +343,13 @@ class Connection {
 class CognitiveNetworkGraph extends StatefulWidget {
   final List<Reflection> reflections;
   final List<Connection> connections;
+  final Function(Reflection)? onNodeTap;
 
   const CognitiveNetworkGraph({
     super.key,
     required this.reflections,
     required this.connections,
+    this.onNodeTap,
   });
 
   @override
@@ -407,6 +412,7 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
               connections: widget.connections,
               nodePositions: _nodePositions!.map((np) => np.offset).toList(),
               selectedNodeIndex: _selectedNodeIndex,
+              onNodeTap: widget.onNodeTap,
             ),
           ),
         );
@@ -477,8 +483,12 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
       final distance = (localPosition - nodePos).distance;
       if (distance < 30) {
         setState(() {
-          _selectedNodeIndex = _selectedNodeIndex == i ? null : i;
+          _selectedNodeIndex = i;
         });
+        // Call onNodeTap callback if provided
+        if (widget.onNodeTap != null && i < widget.reflections.length) {
+          widget.onNodeTap!(widget.reflections[i]);
+        }
         break;
       }
     }
@@ -496,12 +506,14 @@ class NetworkGraphPainter extends CustomPainter {
   final List<Connection> connections;
   final List<Offset> nodePositions;
   final int? selectedNodeIndex;
+  final Function(Reflection)? onNodeTap;
 
   NetworkGraphPainter({
     required this.reflections,
     required this.connections,
     required this.nodePositions,
     this.selectedNodeIndex,
+    this.onNodeTap,
   });
 
   @override
