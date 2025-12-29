@@ -952,8 +952,8 @@ class NetworkGraphPainter extends CustomPainter {
               fontWeight: FontWeight.bold,
             ),
           ),
-          textDirection: TextDirection.ltr,
         );
+        textPainter.textDirection = TextDirection.ltr;
         textPainter.layout();
         textPainter.paint(
           canvas,
@@ -978,9 +978,9 @@ class NetworkGraphPainter extends CustomPainter {
               fontSize: 11,
             ),
           ),
-          textDirection: TextDirection.ltr,
           maxLines: 1,
         );
+        textPainter.textDirection = TextDirection.ltr;
         textPainter.layout(maxWidth: 120);
         
         // Background for text
