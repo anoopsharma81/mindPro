@@ -13,6 +13,7 @@ import '../../../core/logger.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
 import '../../../shared/widgets/custom_date_range_picker.dart';
+import '../../../core/design_system.dart';
 
 enum TimeframePreset {
   thisMonth,
@@ -364,103 +365,118 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Timeframe selector
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Select Timeframe',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+            Container(
+              decoration: MetanoiaDesignSystem.translucentCardDecoration,
+              padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Select Timeframe',
+                    style: MetanoiaDesignSystem.headlineSmall.copyWith(
+                      color: MetanoiaDesignSystem.textPrimary,
+                      fontWeight: MetanoiaDesignSystem.bold,
+                    ),
+                  ),
+                  SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                  
+                  // Preset buttons
+                  Wrap(
+                    spacing: MetanoiaDesignSystem.spacingSM,
+                    runSpacing: MetanoiaDesignSystem.spacingSM,
+                    children: [
+                      _buildPresetButton('Custom Range', TimeframePreset.custom),
+                      _buildPresetButton('This Month', TimeframePreset.thisMonth),
+                      _buildPresetButton('Last Month', TimeframePreset.lastMonth),
+                      _buildPresetButton('Year to Date', TimeframePreset.yearToDate),
+                      _buildPresetButton('Last 90 Days', TimeframePreset.last90Days),
+                    ],
+                  ),
+                  
+                  SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                  
+                  // Date range display
+                  if (_customStartDate != null && _customEndDate != null) ...[
+                    Container(
+                      padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                      decoration: BoxDecoration(
+                        color: MetanoiaDesignSystem.accentTeal.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    
-                    // Preset buttons
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _buildPresetButton('Custom Range', TimeframePreset.custom),
-                        _buildPresetButton('This Month', TimeframePreset.thisMonth),
-                        _buildPresetButton('Last Month', TimeframePreset.lastMonth),
-                        _buildPresetButton('Year to Date', TimeframePreset.yearToDate),
-                        _buildPresetButton('Last 90 Days', TimeframePreset.last90Days),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: 16),
-                    
-                    // Date range display
-                    if (_customStartDate != null && _customEndDate != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.calendar_today, color: Colors.blue.shade700, size: 20),
-                            const SizedBox(width: 8),
-                            Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today,
+                            color: MetanoiaDesignSystem.accentTeal,
+                            size: 20,
+                          ),
+                          SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                          Expanded(
+                            child: Text(
+                              _formatDateRange(),
+                              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                fontWeight: MetanoiaDesignSystem.medium,
+                                color: MetanoiaDesignSystem.textPrimary,
+                              ),
+                            ),
+                          ),
+                          if (_selectedPreset == TimeframePreset.custom)
+                            TextButton(
+                              onPressed: _selectCustomDateRange,
+                              style: TextButton.styleFrom(
+                                foregroundColor: MetanoiaDesignSystem.accentTeal,
+                              ),
                               child: Text(
-                                _formatDateRange(),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.blue.shade700,
+                                'Change',
+                                style: MetanoiaDesignSystem.labelMedium.copyWith(
+                                  color: MetanoiaDesignSystem.accentTeal,
                                 ),
                               ),
                             ),
-                            if (_selectedPreset == TimeframePreset.custom)
-                              TextButton(
-                                onPressed: _selectCustomDateRange,
-                                child: const Text('Change'),
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
             
-            const SizedBox(height: 16),
+            SizedBox(height: MetanoiaDesignSystem.spacingMD),
             
             // Reflections count and Generate button
             if (!_isLoading && _reflections.isNotEmpty) ...[
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
                 decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(8),
+                  color: MetanoiaDesignSystem.semanticSuccess.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.description, color: Colors.green.shade700, size: 20),
-                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.description,
+                      color: MetanoiaDesignSystem.semanticSuccess,
+                      size: 20,
+                    ),
+                    SizedBox(width: MetanoiaDesignSystem.spacingSM),
                     Expanded(
                       child: Text(
                         '${_reflections.length} reflection${_reflections.length == 1 ? '' : 's'} found',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: Colors.green.shade700,
+                        style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                          fontWeight: MetanoiaDesignSystem.medium,
+                          color: MetanoiaDesignSystem.textPrimary,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: MetanoiaDesignSystem.spacingMD),
               if (_collectiveReflection == null && !_isGenerating)
                 SizedBox(
                   width: double.infinity,
@@ -486,22 +502,27 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
             
             // Error state
             if (_error != null) ...[
-              const SizedBox(height: 16),
+              SizedBox(height: MetanoiaDesignSystem.spacingMD),
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.red.shade200),
+                  color: MetanoiaDesignSystem.semanticError.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                  border: Border.all(color: MetanoiaDesignSystem.semanticError.withOpacity(0.3)),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.error_outline, color: Colors.red.shade700),
-                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.error_outline,
+                      color: MetanoiaDesignSystem.semanticError,
+                    ),
+                    SizedBox(width: MetanoiaDesignSystem.spacingSM),
                     Expanded(
                       child: Text(
                         _error!,
-                        style: TextStyle(color: Colors.red.shade700),
+                        style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                          color: MetanoiaDesignSystem.semanticError,
+                        ),
                       ),
                     ),
                   ],
@@ -511,22 +532,28 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
             
             // Empty state - only show if reflections have been loaded at least once
             if (!_isLoading && _error == null && _reflections.isEmpty && _hasLoadedReflections) ...[
-              const SizedBox(height: 32),
+              SizedBox(height: MetanoiaDesignSystem.spacingXXL),
               Center(
                 child: Column(
                   children: [
-                    Icon(Icons.inbox_outlined, size: 64, color: Colors.grey.shade400),
-                    const SizedBox(height: 16),
+                    Icon(
+                      Icons.inbox_outlined,
+                      size: 64,
+                      color: MetanoiaDesignSystem.textSecondary,
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingMD),
                     Text(
                       'No reflections found',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.grey.shade600,
+                      style: MetanoiaDesignSystem.titleMedium.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
                     Text(
                       'Try selecting a different date range',
-                      style: TextStyle(color: Colors.grey.shade500),
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -535,22 +562,28 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
             
             // Initial state - show when no date range has been selected yet
             if (!_isLoading && _error == null && !_hasLoadedReflections) ...[
-              const SizedBox(height: 32),
+              SizedBox(height: MetanoiaDesignSystem.spacingXXL),
               Center(
                 child: Column(
                   children: [
-                    Icon(Icons.calendar_today_outlined, size: 64, color: Colors.blue.shade300),
-                    const SizedBox(height: 16),
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 64,
+                      color: MetanoiaDesignSystem.accentTeal.withOpacity(0.5),
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingMD),
                     Text(
                       'Select a date range',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.grey.shade700,
+                      style: MetanoiaDesignSystem.titleMedium.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
                     Text(
                       'Choose a timeframe above to find reflections',
-                      style: TextStyle(color: Colors.grey.shade500),
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -560,13 +593,20 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
             
             // Generating state
             if (_isGenerating) ...[
-              const SizedBox(height: 24),
-              const Center(
+              SizedBox(height: MetanoiaDesignSystem.spacingLG),
+              Center(
                 child: Column(
                   children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('Generating collective reflection...'),
+                    CircularProgressIndicator(
+                      color: MetanoiaDesignSystem.accentTeal,
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                    Text(
+                      'Generating collective reflection...',
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -574,43 +614,43 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
             
             // Collective reflection display
             if (_collectiveReflection != null && !_isGenerating) ...[
-              const SizedBox(height: 24),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.auto_awesome, color: Colors.purple.shade700),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Collective Reflection',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _collectiveReflection!,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          height: 1.6,
-                          color: Colors.black87,
+              SizedBox(height: MetanoiaDesignSystem.spacingLG),
+              Container(
+                decoration: MetanoiaDesignSystem.translucentCardDecoration,
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          color: Colors.purple.shade400,
                         ),
+                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                        Text(
+                          'Collective Reflection',
+                          style: MetanoiaDesignSystem.headlineSmall.copyWith(
+                            color: MetanoiaDesignSystem.textPrimary,
+                            fontWeight: MetanoiaDesignSystem.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                    Text(
+                      _collectiveReflection!,
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        height: 1.6,
+                        color: MetanoiaDesignSystem.textPrimary,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
             
-            const SizedBox(height: 24),
+            SizedBox(height: MetanoiaDesignSystem.spacingLG),
           ],
         ),
       ),
