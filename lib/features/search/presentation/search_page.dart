@@ -7,6 +7,8 @@ import '../models/search_result.dart';
 import '../../reflections/data/reflection.dart';
 import '../../../common/widgets/empty_state.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
+import '../../../core/design_system.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key});
@@ -116,12 +118,19 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C2F37),
+    return GradientScaffold(
       appBar: AppBar(
-        title: const Text('Search'),
+        title: Text(
+          'Search',
+          style: MetanoiaDesignSystem.titleLarge.copyWith(
+            color: MetanoiaDesignSystem.textOnLight,
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(
+            Icons.arrow_back,
+            color: MetanoiaDesignSystem.textOnLight,
+          ),
           onPressed: () => context.go('/'),
         ),
       ),
@@ -129,44 +138,42 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         children: [
           // Search input
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              decoration: InputDecoration(
-                hintText: 'Search reflections, CPD entries...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: _clearSearch,
-                      )
-                    : null,
-                filled: true,
-                fillColor: const Color(0xFFF5F3F0).withOpacity(0.1),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: const Color(0xFFF5F3F0).withOpacity(0.3),
+            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+            child: Container(
+              decoration: MetanoiaDesignSystem.translucentCardDecoration,
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                decoration: InputDecoration(
+                  hintText: 'Search reflections, CPD entries...',
+                  hintStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                    color: MetanoiaDesignSystem.textSecondary,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: MetanoiaDesignSystem.textSecondary,
+                  ),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(
+                            Icons.clear,
+                            color: MetanoiaDesignSystem.textSecondary,
+                          ),
+                          onPressed: _clearSearch,
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: MetanoiaDesignSystem.spacingMD,
+                    vertical: MetanoiaDesignSystem.spacingMD,
                   ),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: const Color(0xFFF5F3F0).withOpacity(0.3),
-                  ),
+                style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                  color: MetanoiaDesignSystem.textPrimary,
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFF5F3F0),
-                    width: 2,
-                  ),
-                ),
+                textInputAction: TextInputAction.search,
+                onSubmitted: (query) => _performSearch(query),
               ),
-              style: const TextStyle(color: Color(0xFFF5F3F0)),
-              textInputAction: TextInputAction.search,
-              onSubmitted: (query) => _performSearch(query),
             ),
           ),
 
@@ -190,22 +197,20 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             Icon(
               Icons.search,
               size: 64,
-              color: const Color(0xFFF5F3F0).withOpacity(0.3),
+              color: MetanoiaDesignSystem.textSecondary.withOpacity(0.5),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: MetanoiaDesignSystem.spacingLG),
             Text(
               'Start typing to search...',
-              style: TextStyle(
-                color: const Color(0xFFF5F3F0).withOpacity(0.6),
-                fontSize: 16,
+              style: MetanoiaDesignSystem.titleMedium.copyWith(
+                color: MetanoiaDesignSystem.textSecondary,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: MetanoiaDesignSystem.spacingSM),
             Text(
               'Search across your reflections',
-              style: TextStyle(
-                color: const Color(0xFFF5F3F0).withOpacity(0.4),
-                fontSize: 14,
+              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                color: MetanoiaDesignSystem.textSecondary.withOpacity(0.7),
               ),
             ),
           ],
@@ -215,8 +220,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
     // Searching
     if (_isSearching) {
-      return const Center(
-        child: CircularProgressIndicator(),
+      return Center(
+        child: CircularProgressIndicator(
+          color: MetanoiaDesignSystem.accentTeal,
+        ),
       );
     }
 
@@ -237,7 +244,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final results = _results!;
     
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(horizontal: MetanoiaDesignSystem.spacingMD),
       children: [
         // Reflections section
         if (results.reflections.isNotEmpty) ...[
@@ -246,9 +253,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             title: 'Reflections',
             count: results.reflections.length,
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: MetanoiaDesignSystem.spacingSM),
           ...results.reflections.map((result) => _buildResultCard(result)),
-          const SizedBox(height: 24),
+          SizedBox(height: MetanoiaDesignSystem.spacingLG),
         ],
 
       ],
@@ -262,29 +269,34 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }) {
     return Row(
       children: [
-        Icon(icon, color: const Color(0xFFF5F3F0), size: 20),
-        const SizedBox(width: 8),
+        Icon(
+          icon,
+          color: MetanoiaDesignSystem.accentTeal,
+          size: 20,
+        ),
+        SizedBox(width: MetanoiaDesignSystem.spacingSM),
         Text(
           title,
-          style: const TextStyle(
-            color: Color(0xFFF5F3F0),
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+          style: MetanoiaDesignSystem.titleMedium.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
+            fontWeight: MetanoiaDesignSystem.bold,
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: MetanoiaDesignSystem.spacingSM),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          padding: EdgeInsets.symmetric(
+            horizontal: MetanoiaDesignSystem.spacingSM,
+            vertical: MetanoiaDesignSystem.spacingXS,
+          ),
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F3F0).withOpacity(0.2),
-            borderRadius: BorderRadius.circular(12),
+            color: MetanoiaDesignSystem.accentTeal.withOpacity(0.2),
+            borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
           ),
           child: Text(
             '$count',
-            style: const TextStyle(
-              color: Color(0xFFF5F3F0),
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
+            style: MetanoiaDesignSystem.labelSmall.copyWith(
+              color: MetanoiaDesignSystem.accentTeal,
+              fontWeight: MetanoiaDesignSystem.bold,
             ),
           ),
         ),
@@ -295,108 +307,103 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget _buildResultCard(SearchResult result) {
     final isReflection = result.type == SearchResultType.reflection;
     final icon = isReflection ? Icons.psychology : Icons.school;
-    final color = isReflection 
-        ? Colors.blue.withOpacity(0.2)
-        : Colors.green.withOpacity(0.2);
+    final iconColor = isReflection 
+        ? MetanoiaDesignSystem.accentTeal
+        : Colors.green.shade400;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: const Color(0xFF1A3A42),
+    return Container(
+      margin: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingSM),
+      decoration: MetanoiaDesignSystem.translucentCardDecoration,
       child: InkWell(
         onTap: () => _navigateToResult(result),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
                     decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(8),
+                      color: iconColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
                     ),
-                    child: Icon(icon, color: const Color(0xFFF5F3F0), size: 20),
+                    child: Icon(icon, color: iconColor, size: 20),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: MetanoiaDesignSystem.spacingMD),
                   Expanded(
                     child: Text(
                       result.title,
-                      style: const TextStyle(
-                        color: Color(0xFFF5F3F0),
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                      style: MetanoiaDesignSystem.titleSmall.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
+                        fontWeight: MetanoiaDesignSystem.bold,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
-                    color: Color(0xFFF5F3F0),
+                    color: MetanoiaDesignSystem.textSecondary,
                     size: 20,
                   ),
                 ],
               ),
               if (result.preview.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                SizedBox(height: MetanoiaDesignSystem.spacingSM),
                 Text(
                   result.preview,
-                  style: TextStyle(
-                    color: const Color(0xFFF5F3F0).withOpacity(0.7),
-                    fontSize: 14,
+                  style: MetanoiaDesignSystem.bodySmall.copyWith(
+                    color: MetanoiaDesignSystem.textSecondary,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
-              const SizedBox(height: 8),
+              SizedBox(height: MetanoiaDesignSystem.spacingSM),
               Row(
                 children: [
                   Icon(
                     Icons.calendar_today,
                     size: 14,
-                    color: const Color(0xFFF5F3F0).withOpacity(0.5),
+                    color: MetanoiaDesignSystem.textSecondary,
                   ),
-                  const SizedBox(width: 4),
+                  SizedBox(width: MetanoiaDesignSystem.spacingXS),
                   Text(
                     _formatDate(result.date),
-                    style: TextStyle(
-                      color: const Color(0xFFF5F3F0).withOpacity(0.5),
-                      fontSize: 12,
+                    style: MetanoiaDesignSystem.labelSmall.copyWith(
+                      color: MetanoiaDesignSystem.textSecondary,
                     ),
                   ),
                   if (result.metadata != null && result.metadata!['tags'] != null) ...[
-                    const SizedBox(width: 16),
+                    SizedBox(width: MetanoiaDesignSystem.spacingMD),
                     Icon(
                       Icons.tag,
                       size: 14,
-                      color: const Color(0xFFF5F3F0).withOpacity(0.5),
+                      color: MetanoiaDesignSystem.textSecondary,
                     ),
-                    const SizedBox(width: 4),
+                    SizedBox(width: MetanoiaDesignSystem.spacingXS),
                     Text(
                       '${(result.metadata!['tags'] as List).length} tags',
-                      style: TextStyle(
-                        color: const Color(0xFFF5F3F0).withOpacity(0.5),
-                        fontSize: 12,
+                      style: MetanoiaDesignSystem.labelSmall.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
                       ),
                     ),
                   ],
                   if (result.metadata != null && result.metadata!['hours'] != null) ...[
-                    const SizedBox(width: 16),
+                    SizedBox(width: MetanoiaDesignSystem.spacingMD),
                     Icon(
                       Icons.access_time,
                       size: 14,
-                      color: const Color(0xFFF5F3F0).withOpacity(0.5),
+                      color: MetanoiaDesignSystem.textSecondary,
                     ),
-                    const SizedBox(width: 4),
+                    SizedBox(width: MetanoiaDesignSystem.spacingXS),
                     Text(
                       '${result.metadata!['hours']} hours',
-                      style: TextStyle(
-                        color: const Color(0xFFF5F3F0).withOpacity(0.5),
-                        fontSize: 12,
+                      style: MetanoiaDesignSystem.labelSmall.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
                       ),
                     ),
                   ],
