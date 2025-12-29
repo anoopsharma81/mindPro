@@ -952,7 +952,7 @@ class NetworkGraphPainter extends CustomPainter {
               fontWeight: FontWeight.bold,
             ),
           ),
-          textDirection: TextDirection.leftToRight,
+          textDirection: TextDirection.ltr,
         );
         textPainter.layout();
         textPainter.paint(
@@ -978,7 +978,7 @@ class NetworkGraphPainter extends CustomPainter {
               fontSize: 11,
             ),
           ),
-          textDirection: TextDirection.leftToRight,
+          textDirection: TextDirection.ltr,
           maxLines: 1,
         );
         textPainter.layout(maxWidth: 120);
