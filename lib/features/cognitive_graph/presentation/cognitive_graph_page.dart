@@ -361,6 +361,7 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
   int? _selectedNodeIndex;
   Offset? _dragStart;
   int? _draggedNodeIndex;
+  int? _tappedNodeIndex; // Track which node was tapped
 
   @override
   void initState() {
@@ -401,10 +402,11 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
         }
 
         return GestureDetector(
+          onTapDown: _handleTapDown,
           onPanStart: _handlePanStart,
           onPanUpdate: _handlePanUpdate,
           onPanEnd: _handlePanEnd,
-          onTapDown: _handleTapDown,
+          onTap: _handleTap,
           child: CustomPaint(
             size: Size(constraints.maxWidth, constraints.maxHeight),
             painter: NetworkGraphPainter(
@@ -438,13 +440,14 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
     final localPosition = details.localPosition;
     if (_nodePositions == null) return;
     
-    // Find which node was tapped
+    // Find which node was touched
     for (int i = 0; i < _nodePositions!.length; i++) {
       final nodePos = _nodePositions![i].offset;
       final distance = (localPosition - nodePos).distance;
       if (distance < 30) { // Node radius + padding
         setState(() {
           _draggedNodeIndex = i;
+          _selectedNodeIndex = i; // Select node when dragging starts
           _dragStart = localPosition;
         });
         break;
@@ -470,6 +473,8 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
       _draggedNodeIndex = null;
       _dragStart = null;
     });
+    // Reset tapped node index after drag ends
+    _tappedNodeIndex = null;
   }
 
   void _handleTapDown(TapDownDetails details) {
@@ -481,16 +486,24 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
       final nodePos = _nodePositions![i].offset;
       final distance = (localPosition - nodePos).distance;
       if (distance < 30) {
+        _tappedNodeIndex = i;
         setState(() {
           _selectedNodeIndex = i;
         });
-        // Call onNodeTap callback if provided
-        if (widget.onNodeTap != null && i < widget.reflections.length) {
-          widget.onNodeTap!(widget.reflections[i]);
-        }
         break;
       }
     }
+  }
+
+  void _handleTap() {
+    // Navigate to reflection detail if a node was tapped (and not dragged)
+    if (_tappedNodeIndex != null &&
+        _draggedNodeIndex == null && // Only navigate if it wasn't a drag
+        _tappedNodeIndex! < widget.reflections.length &&
+        widget.onNodeTap != null) {
+      widget.onNodeTap!(widget.reflections[_tappedNodeIndex!]);
+    }
+    _tappedNodeIndex = null; // Reset after handling
   }
 }
 
