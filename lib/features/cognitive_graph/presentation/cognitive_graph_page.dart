@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/design_system.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
-import '../../../shared/widgets/bottom_nav_bar.dart';
 import '../../reflections/data/reflection_repository.dart';
 import '../../reflections/data/reflection.dart';
 import '../../../common/models/gmc_domain.dart';
@@ -28,6 +27,7 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
   }
 
   Future<void> _loadReflections() async {
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -37,11 +37,13 @@ class _CognitiveGraphPageState extends ConsumerState<CognitiveGraphPage> {
       final repo = ref.read(reflectionRepositoryProvider);
       final reflections = await repo.list();
       
+      if (!mounted) return;
       setState(() {
         _reflections = reflections;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _isLoading = false;
