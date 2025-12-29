@@ -325,7 +325,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Create Reflection',
+              'How would you like to begin?',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -334,27 +334,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
             const SizedBox(height: 16),
             
-            // Manual entry option
-            _buildOption(
-              context: sheetContext,
-              icon: Icons.edit,
-              title: 'Write Manually',
-              subtitle: 'Type your reflection',
-              color: Colors.blue,
-              onTap: () {
-                Navigator.pop(sheetContext);
-                context.go('/reflections/new');
-              },
-            ),
-            const Divider(color: Color(0xFFF5F3F0), height: 1),
-            
-            // Voice note option
+            // 1. Speak your reflection (Voice input with Web Speech API) - Red/coral color theme
             _buildOption(
               context: sheetContext,
               icon: Icons.mic,
-              title: 'Record Voice Note',
-              subtitle: 'Speak and transcribe',
-              color: Colors.red,
+              title: 'Speak your reflection',
+              subtitle: 'Voice input with Web Speech API',
+              color: const Color(0xFFFF6B6B), // Red/coral color
               onTap: () {
                 Navigator.pop(sheetContext);
                 Navigator.push(
@@ -367,13 +353,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
             const Divider(color: Color(0xFFF5F3F0), height: 1),
             
-            // Document/Photo extraction option
+            // 2. Add a photo (Camera capture or library upload) - Purple color theme
             _buildOption(
               context: sheetContext,
-              icon: Icons.auto_awesome,
-              title: 'Extract from Document',
-              subtitle: 'PDF, Word, Image, or Text',
-              color: Colors.purple,
+              icon: Icons.camera_alt,
+              title: 'Add a photo',
+              subtitle: 'Camera capture or library upload',
+              color: const Color(0xFF9C27B0), // Purple color
               onTap: () {
                 Navigator.pop(sheetContext);
                 DocumentSourceSelector.show(
@@ -399,30 +385,45 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     );
                   },
                   onUploadDocument: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const ReflectionFromDocumentPage(
-                          sourceType: 'document',
-                        ),
-                      ),
-                    );
+                    // Not used for photo option, but required by DocumentSourceSelector
+                    Navigator.pop(context);
                   },
                 );
               },
             ),
             const Divider(color: Color(0xFFF5F3F0), height: 1),
             
-            // Metanoia reflection option
+            // 3. Upload a document (PDF/Word files) - Emerald green color theme
             _buildOption(
               context: sheetContext,
-              icon: Icons.psychology,
-              title: 'Metanoia Reflection',
-              subtitle: 'Structured clinical reflection framework',
-              color: Colors.teal,
+              icon: Icons.description,
+              title: 'Upload a document',
+              subtitle: 'PDF/Word files',
+              color: const Color(0xFF10B981), // Emerald green color
               onTap: () {
                 Navigator.pop(sheetContext);
-                context.go('/metanoia/new');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ReflectionFromDocumentPage(
+                      sourceType: 'document',
+                    ),
+                  ),
+                );
+              },
+            ),
+            const Divider(color: Color(0xFFF5F3F0), height: 1),
+            
+            // 4. Write your thoughts (Text input) - Blue color theme
+            _buildOption(
+              context: sheetContext,
+              icon: Icons.edit,
+              title: 'Write your thoughts',
+              subtitle: 'Text input',
+              color: const Color(0xFF2196F3), // Blue color
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.go('/reflections/new');
               },
             ),
             const SizedBox(height: 8),
@@ -458,6 +459,33 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         style: TextStyle(color: const Color(0xFFF5F3F0).withValues(alpha: 0.7)),
       ),
       onTap: onTap,
+    );
+  }
+  
+  Widget _buildSecondaryActionLink(
+    BuildContext context, {
+    required String text,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            text,
+            style: MetanoiaDesignSystem.bodyMedium.copyWith(
+              color: MetanoiaDesignSystem.textSecondary,
+            ),
+          ),
+          SizedBox(width: MetanoiaDesignSystem.spacingXS),
+          Icon(
+            Icons.arrow_forward,
+            size: 16,
+            color: MetanoiaDesignSystem.textSecondary,
+          ),
+        ],
+      ),
     );
   }
   
@@ -829,89 +857,84 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           textAlign: TextAlign.center,
                         ),
                       ),
-                      SizedBox(height: MetanoiaDesignSystem.spacingXXXL),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: MetanoiaDesignSystem.textPrimary.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusRound),
-                          border: Border.all(
-                            color: _isFocused
-                                ? MetanoiaDesignSystem.textPrimary
-                                : MetanoiaDesignSystem.borderDark,
-                            width: _isFocused ? 2 : 1.5,
-                          ),
-                          boxShadow: MetanoiaDesignSystem.shadowLG,
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          focusNode: _searchFocusNode,
-                          enabled: !_isProcessing,
-                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                            color: MetanoiaDesignSystem.textPrimary,
-                            letterSpacing: 0.3,
-                          ),
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            hintText: 'Type to create a reflection with Metanoia...',
-                            hintStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
-                              color: MetanoiaDesignSystem.textSecondary,
-                            ),
-                            filled: false,
-                            prefixIcon: _isProcessing
-                                ? SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: Padding(
-                                      padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          MetanoiaDesignSystem.textPrimary,
-                                        ),
+                      SizedBox(height: MetanoiaDesignSystem.spacingXXL),
+                      
+                      // "Begin reflection" Card - Primary Action
+                      InkWell(
+                        onTap: () => _showCreationOptions(context),
+                        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+                        child: Container(
+                          padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+                          decoration: MetanoiaDesignSystem.primaryActionCardDecoration,
+                          child: Row(
+                            children: [
+                              // Circular Add Button
+                              Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: MetanoiaDesignSystem.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.add,
+                                  color: MetanoiaDesignSystem.textPrimary,
+                                  size: 28,
+                                ),
+                              ),
+                              SizedBox(width: MetanoiaDesignSystem.spacingMD),
+                              // Text Content
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Begin reflection',
+                                      style: MetanoiaDesignSystem.titleMedium.copyWith(
+                                        color: MetanoiaDesignSystem.textPrimary,
+                                        fontWeight: MetanoiaDesignSystem.semiBold,
                                       ),
                                     ),
-                                  )
-                                : Icon(
-                                    Icons.psychology,
-                                    color: MetanoiaDesignSystem.textSecondary,
-                                    size: 20,
-                                  ),
-                            suffixIcon: _hasText && !_isProcessing
-                                ? IconButton(
-                                    icon: Icon(
-                                      Icons.arrow_forward,
-                                      color: MetanoiaDesignSystem.textPrimary,
-                                      size: 20,
+                                    SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                                    Text(
+                                      'Start your thinking journey',
+                                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                        color: MetanoiaDesignSystem.textSecondary,
+                                      ),
                                     ),
-                                    onPressed: () => _createReflectionFromText(_searchController.text),
-                                    tooltip: 'Create reflection',
-                                  )
-                                : !_isProcessing
-                                    ? IconButton(
-                                        icon: Icon(
-                                          Icons.add,
-                                          color: MetanoiaDesignSystem.textSecondary,
-                                          size: 20,
-                                        ),
-                                        onPressed: () => _showCreationOptions(context),
-                                        tooltip: 'More options',
-                                      )
-                                    : null,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: MetanoiaDesignSystem.spacingMD + 4,
-                              vertical: MetanoiaDesignSystem.spacingMD,
-                            ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          onSubmitted: (value) {
-                            if (value.trim().isNotEmpty && !_isProcessing) {
-                              _createReflectionFromText(value);
-                            }
-                          },
                         ),
+                      ),
+                      
+                      SizedBox(height: MetanoiaDesignSystem.spacingLG),
+                      
+                      // Secondary Action Links
+                      Column(
+                        children: [
+                          _buildSecondaryActionLink(
+                            context,
+                            text: 'View past reflections',
+                            onTap: () => context.go('/reflections'),
+                          ),
+                          SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                          _buildSecondaryActionLink(
+                            context,
+                            text: 'Explore cognitive graph',
+                            onTap: () {
+                              // TODO: Navigate to cognitive graph when implemented
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Cognitive graph coming soon'),
+                                  duration: Duration(seconds: 2),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),

@@ -335,5 +335,25 @@ class MetanoiaDesignSystem {
       side: BorderSide(color: borderLight),
     ),
   );
+  
+  /// Translucent Card Style (for frosted glass effect)
+  static BoxDecoration get translucentCardDecoration => BoxDecoration(
+    color: textPrimary.withOpacity(0.1), // Translucent white overlay
+    borderRadius: BorderRadius.circular(radiusLG),
+    border: Border.all(
+      color: borderLight,
+      width: 1,
+    ),
+  );
+  
+  /// Primary Action Card Style (for "Begin reflection" card)
+  static BoxDecoration get primaryActionCardDecoration => BoxDecoration(
+    color: textPrimary.withOpacity(0.15), // More opaque for primary actions
+    borderRadius: BorderRadius.circular(radiusLG),
+    border: Border.all(
+      color: borderLight,
+      width: 1,
+    ),
+  );
 }
 
