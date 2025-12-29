@@ -180,9 +180,6 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
           initialDateRange: initialRange,
           firstDate: DateTime(2020),
           lastDate: now,
-          onDateRangeSelected: (range) {
-            Navigator.of(context).pop(range);
-          },
         ),
       ),
     );

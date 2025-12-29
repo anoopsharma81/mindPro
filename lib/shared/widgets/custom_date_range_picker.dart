@@ -7,14 +7,12 @@ class CustomDateRangePicker extends StatefulWidget {
   final DateTimeRange? initialDateRange;
   final DateTime firstDate;
   final DateTime lastDate;
-  final Function(DateTimeRange) onDateRangeSelected;
 
   const CustomDateRangePicker({
     super.key,
     this.initialDateRange,
     required this.firstDate,
     required this.lastDate,
-    required this.onDateRangeSelected,
   });
 
   @override
@@ -82,8 +80,7 @@ class _CustomDateRangePickerState extends State<CustomDateRangePicker> {
 
   void _applySelection() {
     if (_selectedRange != null) {
-      widget.onDateRangeSelected(_selectedRange!);
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(_selectedRange);
     }
   }
 
