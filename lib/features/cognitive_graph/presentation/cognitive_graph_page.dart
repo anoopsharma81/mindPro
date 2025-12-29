@@ -343,7 +343,7 @@ class CognitiveNetworkGraph extends StatefulWidget {
 }
 
 class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
-  late List<NodePosition> _nodePositions;
+  List<NodePosition>? _nodePositions;
   int? _selectedNodeIndex;
   Offset? _dragStart;
   int? _draggedNodeIndex;
@@ -351,19 +351,21 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
   @override
   void initState() {
     super.initState();
-    // Initialize with empty positions, will be set in build with LayoutBuilder
-    _nodePositions = List.generate(
-      widget.reflections.length,
-      (index) => NodePosition(offset: Offset.zero),
-    );
+    // Positions will be initialized in build() when we have constraints
   }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        // Initialize positions on first build
+        _nodePositions ??= List.generate(
+          widget.reflections.length,
+          (index) => NodePosition(offset: Offset.zero),
+        );
+
         // Center the graph
-        if (_nodePositions.isEmpty) {
+        if (_nodePositions!.isEmpty) {
           return Center(
             child: Text(
               'No reflections to display',
@@ -380,7 +382,7 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
         final radius = math.min(constraints.maxWidth, constraints.maxHeight) * 0.35;
 
         // Initialize positions if not set (first build)
-        if (_nodePositions.isEmpty || _nodePositions[0].offset == Offset.zero) {
+        if (_nodePositions![0].offset == Offset.zero) {
           _initializeNodesWithConstraints(centerX, centerY, radius);
         }
 
@@ -394,7 +396,7 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
             painter: NetworkGraphPainter(
               reflections: widget.reflections,
               connections: widget.connections,
-              nodePositions: _nodePositions.map((np) => np.offset).toList(),
+              nodePositions: _nodePositions!.map((np) => np.offset).toList(),
               selectedNodeIndex: _selectedNodeIndex,
             ),
           ),
@@ -420,10 +422,11 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
 
   void _handlePanStart(DragStartDetails details) {
     final localPosition = details.localPosition;
+    if (_nodePositions == null) return;
     
     // Find which node was tapped
-    for (int i = 0; i < _nodePositions.length; i++) {
-      final nodePos = _nodePositions[i].offset;
+    for (int i = 0; i < _nodePositions!.length; i++) {
+      final nodePos = _nodePositions![i].offset;
       final distance = (localPosition - nodePos).distance;
       if (distance < 30) { // Node radius + padding
         setState(() {
@@ -436,11 +439,11 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
   }
 
   void _handlePanUpdate(DragUpdateDetails details) {
-    if (_draggedNodeIndex != null && _dragStart != null) {
+    if (_draggedNodeIndex != null && _dragStart != null && _nodePositions != null) {
       setState(() {
         final delta = details.localPosition - _dragStart!;
-        final currentPos = _nodePositions[_draggedNodeIndex!].offset;
-        _nodePositions[_draggedNodeIndex!] = NodePosition(
+        final currentPos = _nodePositions![_draggedNodeIndex!].offset;
+        _nodePositions![_draggedNodeIndex!] = NodePosition(
           offset: currentPos + delta,
         );
         _dragStart = details.localPosition;
@@ -457,10 +460,11 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
 
   void _handleTapDown(TapDownDetails details) {
     final localPosition = details.localPosition;
+    if (_nodePositions == null) return;
     
     // Find which node was tapped
-    for (int i = 0; i < _nodePositions.length; i++) {
-      final nodePos = _nodePositions[i].offset;
+    for (int i = 0; i < _nodePositions!.length; i++) {
+      final nodePos = _nodePositions![i].offset;
       final distance = (localPosition - nodePos).distance;
       if (distance < 30) {
         setState(() {
