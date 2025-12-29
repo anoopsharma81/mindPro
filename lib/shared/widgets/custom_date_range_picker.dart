@@ -111,28 +111,26 @@ class _CustomDateRangePickerState extends State<CustomDateRangePicker> {
     // Convert weekday: 1=Monday -> 1, 7=Sunday -> 0
     final firstWeekday = firstDayOfMonth.weekday == 7 ? 0 : firstDayOfMonth.weekday;
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: GradientScaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: Icon(
-              Icons.chevron_left,
-              color: MetanoiaDesignSystem.textPrimary,
-            ),
-            onPressed: () => Navigator.of(context).pop(),
+    return GradientScaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: Icon(
+            Icons.chevron_left,
+            color: MetanoiaDesignSystem.textPrimary,
           ),
-          title: Text(
-            'Select Date Range',
-            style: MetanoiaDesignSystem.titleLarge.copyWith(
-              color: MetanoiaDesignSystem.textPrimary,
-              fontWeight: MetanoiaDesignSystem.bold,
-            ),
-          ),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
+          onPressed: () => Navigator.of(context).pop(),
         ),
-        body: Padding(
+        title: Text(
+          'Select Date Range',
+          style: MetanoiaDesignSystem.titleLarge.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
+            fontWeight: MetanoiaDesignSystem.bold,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: Padding(
           padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
           child: Column(
             children: [
@@ -311,7 +309,6 @@ class _CustomDateRangePickerState extends State<CustomDateRangePicker> {
             ],
           ),
         ),
-      ),
     );
   }
 
