@@ -145,7 +145,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 controller: _searchController,
                 focusNode: _searchFocusNode,
                 decoration: InputDecoration(
-                  hintText: 'Search reflections, CPD entries...',
+                  hintText: 'Search Reflections...',
                   hintStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
                     color: MetanoiaDesignSystem.textSecondary,
                   ),
