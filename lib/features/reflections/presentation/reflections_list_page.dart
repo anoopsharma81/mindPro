@@ -56,79 +56,64 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (sheetContext) => Container(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
         decoration: BoxDecoration(
-          color: Theme.of(sheetContext).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          color: MetanoiaDesignSystem.surfaceDark,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(MetanoiaDesignSystem.radiusXL),
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Create Reflection',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFF5F3F0),
+            // Handle bar
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingMD),
+                decoration: BoxDecoration(
+                  color: MetanoiaDesignSystem.borderLight,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-            const SizedBox(height: 16),
+            
+            Text(
+              'Create Reflection',
+              style: MetanoiaDesignSystem.headlineMedium.copyWith(
+                color: MetanoiaDesignSystem.textPrimary,
+                fontWeight: MetanoiaDesignSystem.bold,
+              ),
+            ),
+            SizedBox(height: MetanoiaDesignSystem.spacingLG),
             
             // Manual option
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.blue.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.edit, color: Colors.blue.shade700),
-              ),
-              title: const Text(
-                'Write Manually',
-                style: TextStyle(
-                  color: Color(0xFFF5F3F0),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              subtitle: Text(
-                'Type your reflection',
-                style: TextStyle(
-                  color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-                ),
-              ),
+            _buildOptionCard(
+              context: sheetContext,
+              icon: Icons.edit,
+              iconColor: MetanoiaDesignSystem.accentBlue,
+              iconBgColor: MetanoiaDesignSystem.accentBlue.withOpacity(0.1),
+              title: 'Write Manually',
+              subtitle: 'Type your reflection',
               onTap: () {
                 Navigator.pop(sheetContext);
                 context.go('/reflections/new');
               },
             ),
-            const Divider(),
+            SizedBox(height: MetanoiaDesignSystem.spacingSM),
             
             // Voice note option
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.mic, color: Colors.red.shade700),
-              ),
-              title: const Text(
-                'Record Voice Note',
-                style: TextStyle(
-                  color: Color(0xFFF5F3F0),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              subtitle: Text(
-                'Speak and transcribe',
-                style: TextStyle(
-                  color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-                ),
-              ),
+            _buildOptionCard(
+              context: sheetContext,
+              icon: Icons.mic,
+              iconColor: Colors.red.shade600,
+              iconBgColor: Colors.red.shade600.withOpacity(0.1),
+              title: 'Record Voice Note',
+              subtitle: 'Speak and transcribe',
               onTap: () {
                 Navigator.pop(sheetContext);
                 Navigator.push(
@@ -139,33 +124,17 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
                 );
               },
             ),
-            const Divider(),
+            SizedBox(height: MetanoiaDesignSystem.spacingSM),
             
             // AI Document extraction option
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.purple.shade400, Colors.blue.shade400],
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.auto_awesome, color: Colors.white),
-              ),
-              title: const Text(
-                'Extract from Document',
-                style: TextStyle(
-                  color: Color(0xFFF5F3F0),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              subtitle: Text(
-                'Metanoia extracts from any file type',
-                style: TextStyle(
-                  color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-                ),
-              ),
+            _buildOptionCard(
+              context: sheetContext,
+              icon: Icons.auto_awesome,
+              iconColor: Colors.white,
+              iconBgColor: Colors.purple.shade400,
+              isGradient: true,
+              title: 'Extract from Document',
+              subtitle: 'Metanoia extracts from any file type',
               onTap: () {
                 Navigator.pop(sheetContext);
                 DocumentSourceSelector.show(
@@ -203,36 +172,22 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
                 );
               },
             ),
-            const Divider(),
+            SizedBox(height: MetanoiaDesignSystem.spacingSM),
             
             // Metanoia reflection option
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.teal.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.psychology, color: Colors.teal.shade700),
-              ),
-              title: const Text(
-                'Metanoia Reflection',
-                style: TextStyle(
-                  color: Color(0xFFF5F3F0),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              subtitle: Text(
-                'Structured clinical reflection framework',
-                style: TextStyle(
-                  color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-                ),
-              ),
+            _buildOptionCard(
+              context: sheetContext,
+              icon: Icons.psychology,
+              iconColor: MetanoiaDesignSystem.accentTeal,
+              iconBgColor: MetanoiaDesignSystem.accentTeal.withOpacity(0.1),
+              title: 'Metanoia Reflection',
+              subtitle: 'Structured clinical reflection framework',
               onTap: () {
                 Navigator.pop(sheetContext);
                 context.go('/metanoia/new');
               },
             ),
+            SizedBox(height: MetanoiaDesignSystem.spacingMD),
             const SizedBox(height: 8),
           ],
         ),
@@ -420,65 +375,100 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
                         }
                       }
                     },
-                    child: ListTile(
-                      title: Text(
-                        r.title,
-                        style: const TextStyle(color: Color(0xFFF5F3F0)),
+                    child: Container(
+                      margin: EdgeInsets.symmetric(
+                        horizontal: MetanoiaDesignSystem.spacingMD,
+                        vertical: MetanoiaDesignSystem.spacingSM,
                       ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Date and time display
-                          Row(
+                      decoration: MetanoiaDesignSystem.translucentCardDecoration,
+                      child: InkWell(
+                        onTap: () => context.go('/reflections/${r.id}'),
+                        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+                        child: Padding(
+                          padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                Icons.calendar_today,
-                                size: 12,
-                                color: const Color(0xFFF5F3F0).withOpacity(0.6),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                isToday ? 'Today at $createdTime' : '$createdDate at $createdTime',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: const Color(0xFFF5F3F0).withOpacity(0.7),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Title
+                                    Text(
+                                      r.title,
+                                      style: MetanoiaDesignSystem.titleMedium.copyWith(
+                                        color: MetanoiaDesignSystem.textPrimary,
+                                        fontWeight: MetanoiaDesignSystem.semiBold,
+                                      ),
+                                    ),
+                                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                                    
+                                    // Date and time
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.calendar_today,
+                                          size: 14,
+                                          color: MetanoiaDesignSystem.textSecondary,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingXS),
+                                        Text(
+                                          isToday ? 'Today at $createdTime' : '$createdDate at $createdTime',
+                                          style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                            color: MetanoiaDesignSystem.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    
+                                    // Tags
+                                    if (r.tags.isNotEmpty) ...[
+                                      SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                                      Text(
+                                        r.tags.join(', '),
+                                        style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                          color: MetanoiaDesignSystem.textSecondary,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                    
+                                    // GMC Domain chips
+                                    if (r.domains != null && r.domains!.isNotEmpty) ...[
+                                      SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                                      GmcDomainChips(domains: r.domains!, compact: true),
+                                    ],
+                                    
+                                    // Score
+                                    if (r.score != null) ...[
+                                      SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                                      Text(
+                                        'Score: ${(r.score! * 100).toStringAsFixed(0)}%',
+                                        style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                          color: MetanoiaDesignSystem.accentTeal,
+                                          fontWeight: MetanoiaDesignSystem.medium,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
+                              
+                              // Rating trailing
+                              if (r.hasRating) ...[
+                                SizedBox(width: MetanoiaDesignSystem.spacingMD),
+                                Text(
+                                  r.ratingDisplay,
+                                  style: MetanoiaDesignSystem.titleMedium.copyWith(
+                                    color: MetanoiaDesignSystem.textPrimary,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
-                          if (r.tags.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              r.tags.join(', '),
-                              style: TextStyle(color: const Color(0xFFF5F3F0).withOpacity(0.8)),
-                            ),
-                          ],
-                          if (r.domains != null && r.domains!.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            GmcDomainChips(domains: r.domains!, compact: true),
-                          ],
-                          if (r.score != null) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              'Score: ${(r.score! * 100).toStringAsFixed(0)}%',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFFF5F3F0),
-                              ),
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
-                      trailing: r.hasRating 
-                        ? Text(
-                            r.ratingDisplay,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Color(0xFFF5F3F0),
-                            ),
-                          )
-                        : null,
-                      onTap: ()=>context.go('/reflections/${r.id}'),
                     ),
                   );
             },
@@ -486,6 +476,77 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
         ),
       ]),
       bottomNavigationBar: const BottomNavBar(),
+    );
+  }
+
+  Widget _buildOptionCard({
+    required BuildContext context,
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    bool isGradient = false,
+  }) {
+    return Container(
+      decoration: MetanoiaDesignSystem.translucentCardDecoration,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+        child: Padding(
+          padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+          child: Row(
+            children: [
+              // Icon container
+              Container(
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
+                decoration: BoxDecoration(
+                  color: isGradient ? null : iconBgColor,
+                  gradient: isGradient
+                      ? LinearGradient(
+                          colors: [Colors.purple.shade400, Colors.blue.shade400],
+                        )
+                      : null,
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                ),
+                child: Icon(icon, color: iconColor, size: 24),
+              ),
+              SizedBox(width: MetanoiaDesignSystem.spacingMD),
+              
+              // Text content
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: MetanoiaDesignSystem.titleSmall.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
+                        fontWeight: MetanoiaDesignSystem.medium,
+                      ),
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                    Text(
+                      subtitle,
+                      style: MetanoiaDesignSystem.bodySmall.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              // Arrow icon
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: MetanoiaDesignSystem.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
