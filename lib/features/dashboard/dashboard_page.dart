@@ -861,7 +861,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       
                       // "Begin reflection" Card - Primary Action
                       InkWell(
-                        onTap: () => _showCreationOptions(context),
+                        onTap: () => context.go('/reflections/new'),
                         borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
                         child: Container(
                           padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
