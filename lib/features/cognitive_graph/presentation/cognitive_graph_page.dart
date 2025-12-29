@@ -440,6 +440,9 @@ class _CognitiveNetworkGraphState extends State<CognitiveNetworkGraph> {
     final localPosition = details.localPosition;
     if (_nodePositions == null) return;
     
+    // Clear tapped node index since this is a drag, not a tap
+    _tappedNodeIndex = null;
+    
     // Find which node was touched
     for (int i = 0; i < _nodePositions!.length; i++) {
       final nodePos = _nodePositions![i].offset;
