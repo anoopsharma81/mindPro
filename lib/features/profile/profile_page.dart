@@ -440,69 +440,69 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         ],
                       ),
                       SizedBox(height: MetanoiaDesignSystem.spacingLG),
-                        
-                        availableYears.when(
-                          data: (years) => years.isEmpty
-                            ? Text(
-                                'No years configured yet',
-                                style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                                  color: MetanoiaDesignSystem.textSecondary,
-                                ),
-                              )
-                            : Column(
-                                children: years.map((year) => Padding(
-                                  padding: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingSM),
-                                  child: InkWell(
-                                    onTap: () => _editYear(context, year),
-                                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
-                                    child: Container(
-                                      padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
-                                      decoration: BoxDecoration(
-                                        color: MetanoiaDesignSystem.surfaceDark.withOpacity(0.3),
-                                        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
-                                        border: Border.all(
-                                          color: MetanoiaDesignSystem.borderLight,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            Icons.event,
-                                            color: MetanoiaDesignSystem.accentTeal,
-                                            size: 20,
-                                          ),
-                                          SizedBox(width: MetanoiaDesignSystem.spacingMD),
-                                          Text(
-                                            year,
-                                            style: MetanoiaDesignSystem.titleSmall.copyWith(
-                                              color: MetanoiaDesignSystem.textPrimary,
-                                              fontWeight: MetanoiaDesignSystem.medium,
-                                            ),
-                                          ),
-                                          const Spacer(),
-                                          Icon(
-                                            Icons.chevron_right,
-                                            color: MetanoiaDesignSystem.textSecondary,
-                                            size: 20,
-                                          ),
-                                        ],
+                      
+                      availableYears.when(
+                        data: (years) => years.isEmpty
+                          ? Text(
+                              'No years configured yet',
+                              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                color: MetanoiaDesignSystem.textSecondary,
+                              ),
+                            )
+                          : Column(
+                              children: years.map((year) => Padding(
+                                padding: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingSM),
+                                child: InkWell(
+                                  onTap: () => _editYear(context, year),
+                                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                  child: Container(
+                                    padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
+                                    decoration: BoxDecoration(
+                                      color: MetanoiaDesignSystem.surfaceDark.withOpacity(0.3),
+                                      borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                                      border: Border.all(
+                                        color: MetanoiaDesignSystem.borderLight,
                                       ),
                                     ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.event,
+                                          color: MetanoiaDesignSystem.accentTeal,
+                                          size: 20,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingMD),
+                                        Text(
+                                          year,
+                                          style: MetanoiaDesignSystem.titleSmall.copyWith(
+                                            color: MetanoiaDesignSystem.textPrimary,
+                                            fontWeight: MetanoiaDesignSystem.medium,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Icon(
+                                          Icons.chevron_right,
+                                          color: MetanoiaDesignSystem.textSecondary,
+                                          size: 20,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                )).toList(),
-                              ),
-                          loading: () => Center(
-                            child: CircularProgressIndicator(
-                              color: MetanoiaDesignSystem.accentTeal,
+                                ),
+                              )).toList(),
                             ),
-                          ),
-                          error: (_, __) => Text(
-                            'Error loading years',
-                            style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                              color: MetanoiaDesignSystem.semanticError,
-                            ),
+                        loading: () => Center(
+                          child: CircularProgressIndicator(
+                            color: MetanoiaDesignSystem.accentTeal,
                           ),
                         ),
+                        error: (_, __) => Text(
+                          'Error loading years',
+                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                            color: MetanoiaDesignSystem.semanticError,
+                          ),
+                        ),
+                      ),
                       ],
                     ),
                   ),
