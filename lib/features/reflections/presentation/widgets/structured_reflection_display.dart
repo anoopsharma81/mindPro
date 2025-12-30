@@ -255,11 +255,13 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          Text(
-            content,
-            style: TextStyle(
-              fontSize: 12,
-              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+          RichText(
+            text: TextSpan(
+              text: content,
+              style: TextStyle(
+                fontSize: 12,
+                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+              ),
             ),
           ),
         ],
@@ -314,11 +316,13 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          Text(
-            content,
-            style: TextStyle(
-              fontSize: 12,
-              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+          RichText(
+            text: TextSpan(
+              text: content,
+              style: TextStyle(
+                fontSize: 12,
+                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+              ),
             ),
           ),
         ],
@@ -337,11 +341,13 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: Colors.white.withOpacity(0.15),
         ),
       ),
-      child: Text(
-        content,
-        style: TextStyle(
-          fontSize: 12,
-          color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+      child: RichText(
+        text: TextSpan(
+          text: content,
+          style: TextStyle(
+            fontSize: 12,
+            color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+          ),
         ),
       ),
     );
