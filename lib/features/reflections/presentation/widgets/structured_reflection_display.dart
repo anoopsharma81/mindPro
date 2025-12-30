@@ -253,6 +253,8 @@ class StructuredReflectionDisplay extends StatelessWidget {
               color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
               height: 1.6,
             ),
+            maxLines: null, // Allow unlimited lines
+            overflow: TextOverflow.visible, // Show all content
           ),
         ],
       ),
@@ -310,6 +312,8 @@ class StructuredReflectionDisplay extends StatelessWidget {
               color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
               height: 1.6,
             ),
+            maxLines: null, // Allow unlimited lines
+            overflow: TextOverflow.visible, // Show all content
           ),
         ],
       ),
@@ -332,8 +336,11 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
           height: 1.6,
         ),
+        maxLines: null, // Allow unlimited lines
+        overflow: TextOverflow.visible, // Show all content
       ),
     );
   }
 }
+
 
