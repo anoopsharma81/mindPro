@@ -32,6 +32,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min, // Size to fit children
       children: [
         if (showTitle && title != null) ...[
           Text(
@@ -187,6 +188,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min, // Size to fit children
       children: sections,
     );
   }
@@ -218,6 +220,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min, // Size to fit content
         children: [
           Row(
             children: [
@@ -255,6 +258,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ),
             maxLines: null, // Allow unlimited lines
             overflow: TextOverflow.visible, // Show all content
+            softWrap: true, // Enable text wrapping
           ),
         ],
       ),
@@ -280,6 +284,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min, // Size to fit content
         children: [
           Row(
             children: [
@@ -314,6 +319,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ),
             maxLines: null, // Allow unlimited lines
             overflow: TextOverflow.visible, // Show all content
+            softWrap: true, // Enable text wrapping
           ),
         ],
       ),
@@ -338,6 +344,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
         ),
         maxLines: null, // Allow unlimited lines
         overflow: TextOverflow.visible, // Show all content
+        softWrap: true, // Enable text wrapping
       ),
     );
   }
