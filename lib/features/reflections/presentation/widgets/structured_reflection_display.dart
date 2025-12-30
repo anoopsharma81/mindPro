@@ -67,129 +67,125 @@ class StructuredReflectionDisplay extends StatelessWidget {
   }
   
   Widget _buildStructuredContent(String text) {
-    final sections = <Widget>[];
-    
-    // Parse sections using regex patterns
-    final inputMatch = RegExp(
-      r'1\.\s*INPUT[:\s]*\n+(.*?)(?=\n\s*2\.\s*PATTERN|$)', 
-      caseSensitive: false, multiLine: true, dotAll: true,
-    ).firstMatch(text);
-    
-    final patternMatch = RegExp(
-      r'2\.\s*PATTERN RECOGNITION[:\s]*\n+(.*?)(?=\n\s*3\.\s*ANALYTICAL|$)', 
-      caseSensitive: false, multiLine: true, dotAll: true,
-    ).firstMatch(text);
-    
-    final analyticalMatch = RegExp(
-      r'3\.\s*ANALYTICAL REASONING[:\s]*\n+(.*?)(?=\n\s*4\.\s*BIAS|$)', 
-      caseSensitive: false, multiLine: true, dotAll: true,
-    ).firstMatch(text);
-    
-    final biasMatch = RegExp(
-      r'4\.\s*BIAS FILTER[:\s]*\n+(.*?)(?=\n\s*5\.\s*OUTPUT|Clinical Decision|Learning Points|$)', 
-      caseSensitive: false, multiLine: true, dotAll: true,
-    ).firstMatch(text);
-    
-    final clinicalMatch = RegExp(
-      r'(?:5\.\s*OUTPUT|Clinical Decision:)[:\s]*\n+(.*?)(?=\n\s*Learning Points|$)', 
-      caseSensitive: false, multiLine: true, dotAll: true,
-    ).firstMatch(text);
-    
-    final learningMatch = RegExp(
-      r'Learning Points?:[:\s]*\n+(.*?)$', 
-      caseSensitive: false, multiLine: true, dotAll: true,
-    ).firstMatch(text);
-    
-    // Build sections
-    if (inputMatch != null) {
-      sections.add(_buildSection(
-        'INPUT',
-        inputMatch.group(1)?.trim() ?? '',
-        Icons.description,
-        const Color(0xFF3B82F6), // Blue 500
-        const Color(0xFF2563EB), // Blue 600
-        const Color(0xFF93C5FD), // Blue 300
-        const Color(0xFF60A5FA), // Blue 400
-      ));
-      sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
-    }
-    
-    if (patternMatch != null) {
-      sections.add(_buildSection(
-        'PATTERN RECOGNITION',
-        patternMatch.group(1)?.trim() ?? '',
-        Icons.remove_red_eye,
-        const Color(0xFF8B5CF6), // Purple 500
-        const Color(0xFF7C3AED), // Purple 600
-        const Color(0xFFC4B5FD), // Purple 300
-        const Color(0xFFA78BFA), // Purple 400
-      ));
-      sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
-    }
-    
-    if (analyticalMatch != null) {
-      sections.add(_buildSection(
-        'ANALYTICAL REASONING',
-        analyticalMatch.group(1)?.trim() ?? '',
-        Icons.psychology,
-        const Color(0xFFF59E0B), // Amber 500
-        const Color(0xFFEA580C), // Orange 600
-        const Color(0xFFFCD34D), // Amber 300
-        const Color(0xFFFBBF24), // Amber 400
-      ));
-      sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
-    }
-    
-    if (biasMatch != null) {
-      sections.add(_buildSection(
-        'BIAS FILTER',
-        biasMatch.group(1)?.trim() ?? '',
-        Icons.shield,
-        const Color(0xFFF43F5E), // Rose 500
-        const Color(0xFFDC2626), // Red 600
-        const Color(0xFFFDA4AF), // Rose 300
-        const Color(0xFFFB7185), // Rose 400
-      ));
-      sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
-    }
-    
-    if (clinicalMatch != null) {
-      sections.add(_buildSection(
-        'Clinical Decision:',
-        clinicalMatch.group(1)?.trim() ?? '',
-        Icons.check_circle,
-        const Color(0xFF10B981), // Emerald 500
-        const Color(0xFF16A34A), // Green 600
-        const Color(0xFF6EE7B7), // Emerald 300
-        const Color(0xFF34D399), // Emerald 400
-      ));
-      sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
-    }
-    
-    // If no sections found but has learning points, show plain content first
-    if (sections.isEmpty && learningMatch != null) {
-      final mainContent = text.substring(0, learningMatch.start).trim();
-      if (mainContent.isNotEmpty) {
-        sections.add(_buildPlainContent(mainContent));
-        sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
-      }
-    }
-    
-    // Add Learning Points section
-    if (learningMatch != null) {
-      final learningPoints = learningMatch.group(1)?.trim() ?? '';
-      sections.add(_buildLearningPointsSection(learningPoints));
-    }
-    
-    // If no sections were built at all, show plain content
+    final sections = _parseSections(text);
+
     if (sections.isEmpty) {
       return _buildPlainContent(text);
     }
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: sections,
     );
+  }
+
+  /// Parse sections using positional slicing to avoid truncation
+  List<Widget> _parseSections(String text) {
+    final headings = <_Heading>[
+      _Heading(
+        title: 'INPUT',
+        regex: RegExp(r'(^|\n)\s*1\.\s*INPUT[:\s]*\n', caseSensitive: false, multiLine: true),
+        icon: Icons.description,
+        colors: const _SectionColors(
+          gradientStart: Color(0xFF3B82F6),
+          gradientEnd: Color(0xFF2563EB),
+          border: Color(0xFF93C5FD),
+          iconBg: Color(0xFF60A5FA),
+        ),
+      ),
+      _Heading(
+        title: 'PATTERN RECOGNITION',
+        regex: RegExp(r'(^|\n)\s*2\.\s*PATTERN RECOGNITION[:\s]*\n', caseSensitive: false, multiLine: true),
+        icon: Icons.remove_red_eye,
+        colors: const _SectionColors(
+          gradientStart: Color(0xFF8B5CF6),
+          gradientEnd: Color(0xFF7C3AED),
+          border: Color(0xFFC4B5FD),
+          iconBg: Color(0xFFA78BFA),
+        ),
+      ),
+      _Heading(
+        title: 'ANALYTICAL REASONING',
+        regex: RegExp(r'(^|\n)\s*3\.\s*ANALYTICAL REASONING[:\s]*\n', caseSensitive: false, multiLine: true),
+        icon: Icons.psychology,
+        colors: const _SectionColors(
+          gradientStart: Color(0xFFF59E0B),
+          gradientEnd: Color(0xFFEA580C),
+          border: Color(0xFFFCD34D),
+          iconBg: Color(0xFFFBBF24),
+        ),
+      ),
+      _Heading(
+        title: 'BIAS FILTER',
+        regex: RegExp(r'(^|\n)\s*4\.\s*BIAS FILTER[:\s]*\n', caseSensitive: false, multiLine: true),
+        icon: Icons.shield,
+        colors: const _SectionColors(
+          gradientStart: Color(0xFFF43F5E),
+          gradientEnd: Color(0xFFDC2626),
+          border: Color(0xFFFDA4AF),
+          iconBg: Color(0xFFFB7185),
+        ),
+      ),
+      _Heading(
+        title: 'Clinical Decision:',
+        regex: RegExp(r'(^|\n)\s*(5\.\s*OUTPUT|Clinical Decision:)\s*\n', caseSensitive: false, multiLine: true),
+        icon: Icons.check_circle,
+        colors: const _SectionColors(
+          gradientStart: Color(0xFF10B981),
+          gradientEnd: Color(0xFF16A34A),
+          border: Color(0xFF6EE7B7),
+          iconBg: Color(0xFF34D399),
+        ),
+      ),
+      _Heading(
+        title: 'Learning Points',
+        regex: RegExp(r'(^|\n)\s*Learning Points?:\s*\n', caseSensitive: false, multiLine: true),
+        icon: Icons.lightbulb,
+        colors: const _SectionColors(
+          gradientStart: Color(0xFF6366F1),
+          gradientEnd: Color(0xFF4F46E5),
+          border: Color(0xFFA5B4FC),
+          iconBg: Color(0xFF818CF8),
+        ),
+      ),
+    ];
+
+    // Collect matches
+    final matches = <_MatchInfo>[];
+    for (final h in headings) {
+      for (final m in h.regex.allMatches(text)) {
+        matches.add(_MatchInfo(heading: h, match: m));
+      }
+    }
+    if (matches.isEmpty) return [];
+
+    // Sort by start position
+    matches.sort((a, b) => a.match.start.compareTo(b.match.start));
+
+    final widgets = <Widget>[];
+    for (var i = 0; i < matches.length; i++) {
+      final current = matches[i];
+      final start = current.match.end;
+      final end = i + 1 < matches.length ? matches[i + 1].match.start : text.length;
+      final content = text.substring(start, end).trim();
+      if (content.isEmpty) continue;
+
+      widgets.add(_buildSection(
+        current.heading.title,
+        content,
+        current.heading.icon,
+        current.heading.colors.gradientStart,
+        current.heading.colors.gradientEnd,
+        current.heading.colors.border,
+        current.heading.colors.iconBg,
+      ));
+
+      if (i != matches.length - 1) {
+        widgets.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
+      }
+    }
+
+    return widgets;
   }
   
   Widget _buildSection(
@@ -345,6 +341,41 @@ class StructuredReflectionDisplay extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Heading {
+  final String title;
+  final RegExp regex;
+  final IconData icon;
+  final _SectionColors colors;
+
+  const _Heading({
+    required this.title,
+    required this.regex,
+    required this.icon,
+    required this.colors,
+  });
+}
+
+class _SectionColors {
+  final Color gradientStart;
+  final Color gradientEnd;
+  final Color border;
+  final Color iconBg;
+
+  const _SectionColors({
+    required this.gradientStart,
+    required this.gradientEnd,
+    required this.border,
+    required this.iconBg,
+  });
+}
+
+class _MatchInfo {
+  final _Heading heading;
+  final RegExpMatch match;
+
+  _MatchInfo({required this.heading, required this.match});
 }
 
 
