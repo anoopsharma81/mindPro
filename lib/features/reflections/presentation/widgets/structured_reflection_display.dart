@@ -219,48 +219,46 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: borderColor.withOpacity(0.3),
         ),
       ),
-      child: IntrinsicHeight( // Allow height to fit content
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min, // Size to fit content
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
-                  decoration: BoxDecoration(
-                    color: iconBgColor.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
+                decoration: BoxDecoration(
+                  color: iconBgColor.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
                 ),
-                SizedBox(width: MetanoiaDesignSystem.spacingSM),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: MetanoiaDesignSystem.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: MetanoiaDesignSystem.textPrimary,
-                      fontSize: 13,
-                    ),
-                  ),
+                child: Icon(
+                  icon,
+                  color: Colors.white,
+                  size: 20,
                 ),
-              ],
-            ),
-            SizedBox(height: MetanoiaDesignSystem.spacingMD),
-            SelectableText(
-              content,
-              style: MetanoiaDesignSystem.bodySmall.copyWith(
-                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-                height: 1.6,
               ),
+              SizedBox(width: MetanoiaDesignSystem.spacingSM),
+              Expanded(
+                child: Text(
+                  title,
+                  style: MetanoiaDesignSystem.bodySmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: MetanoiaDesignSystem.textPrimary,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: MetanoiaDesignSystem.spacingMD),
+          Text(
+            content,
+            style: MetanoiaDesignSystem.bodySmall.copyWith(
+              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+              height: 1.6,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -283,51 +281,50 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: const Color(0xFFA5B4FC).withOpacity(0.3), // Indigo 300
         ),
       ),
-      child: IntrinsicHeight( // Allow height to fit content
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min, // Size to fit content
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF818CF8).withOpacity(0.3), // Indigo 400
-                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
-                  ),
-                  child: const Icon(
-                    Icons.lightbulb,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF818CF8).withOpacity(0.3), // Indigo 400
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
                 ),
-                SizedBox(width: MetanoiaDesignSystem.spacingSM),
-                Text(
-                  'Learning Points',
-                  style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: MetanoiaDesignSystem.textPrimary,
-                  ),
+                child: const Icon(
+                  Icons.lightbulb,
+                  color: Colors.white,
+                  size: 20,
                 ),
-              ],
-            ),
-            SizedBox(height: MetanoiaDesignSystem.spacingMD),
-            SelectableText(
-              content,
-              style: MetanoiaDesignSystem.bodySmall.copyWith(
-                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-                height: 1.6,
               ),
+              SizedBox(width: MetanoiaDesignSystem.spacingSM),
+              Text(
+                'Learning Points',
+                style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: MetanoiaDesignSystem.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: MetanoiaDesignSystem.spacingMD),
+          Text(
+            content,
+            style: MetanoiaDesignSystem.bodySmall.copyWith(
+              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+              height: 1.6,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
   
   Widget _buildPlainContent(String content) {
     return Container(
+      width: double.infinity,
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.08),
@@ -336,7 +333,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: Colors.white.withOpacity(0.15),
         ),
       ),
-      child: SelectableText(
+      child: Text(
         content,
         style: MetanoiaDesignSystem.bodySmall.copyWith(
           color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
