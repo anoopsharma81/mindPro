@@ -244,16 +244,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          Text(
-            content,
-            style: MetanoiaDesignSystem.bodySmall.copyWith(
-              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-              height: 1.6,
-            ),
-            maxLines: null,
-            softWrap: true,
-            overflow: TextOverflow.visible,
-          ),
+          _buildMultilineText(content),
         ],
       ),
     );
@@ -304,16 +295,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          Text(
-            content,
-            style: MetanoiaDesignSystem.bodySmall.copyWith(
-              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-              height: 1.6,
-            ),
-            maxLines: null,
-            softWrap: true,
-            overflow: TextOverflow.visible,
-          ),
+          _buildMultilineText(content),
         ],
       ),
     );
@@ -339,6 +321,37 @@ class StructuredReflectionDisplay extends StatelessWidget {
         softWrap: true,
         overflow: TextOverflow.visible,
       ),
+    );
+  }
+
+  /// Render multi-line content as separate lines (paragraphs or bullets)
+  Widget _buildMultilineText(String content) {
+    final lines = content
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+
+    if (lines.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int i = 0; i < lines.length; i++) ...[
+          Text(
+            lines[i],
+            style: MetanoiaDesignSystem.bodySmall.copyWith(
+              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+              height: 1.6,
+            ),
+            maxLines: null,
+            softWrap: true,
+            overflow: TextOverflow.visible,
+          ),
+          if (i != lines.length - 1)
+            const SizedBox(height: 4), // small spacing between lines
+        ],
+      ],
     );
   }
 }
