@@ -469,7 +469,7 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         'INPUT',
         inputMatch.group(1)?.trim() ?? '',
         Icons.description,
-        const Color(0xFF4A9BAD),
+        const Color(0xFF3B82F6), // Blue
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -478,8 +478,8 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
       sections.add(_buildSection(
         'PATTERN RECOGNITION',
         patternMatch.group(1)?.trim() ?? '',
-        Icons.visibility,
-        const Color(0xFF8B7FA8),
+        Icons.remove_red_eye,
+        const Color(0xFF8B5CF6), // Purple
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -489,7 +489,7 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         'ANALYTICAL REASONING',
         analyticalMatch.group(1)?.trim() ?? '',
         Icons.psychology,
-        const Color(0xFFD4A855),
+        const Color(0xFFF59E0B), // Amber/Orange
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -498,8 +498,8 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
       sections.add(_buildSection(
         'BIAS FILTER',
         biasMatch.group(1)?.trim() ?? '',
-        Icons.shield_outlined,
-        const Color(0xFF9B7B8F),
+        Icons.shield,
+        const Color(0xFFF43F5E), // Rose/Red
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -508,8 +508,8 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
       sections.add(_buildSection(
         'Clinical Decision:',
         clinicalMatch.group(1)?.trim() ?? '',
-        Icons.check_circle_outline,
-        const Color(0xFF5AAB8C),
+        Icons.check_circle,
+        const Color(0xFF10B981), // Emerald/Green
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -539,10 +539,10 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         Container(
           padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
           decoration: BoxDecoration(
-            color: const Color(0xFF2D5F7A).withOpacity(0.6),
+            color: const Color(0xFF6366F1).withOpacity(0.2), // Indigo background
             borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
             border: Border.all(
-              color: Colors.white.withOpacity(0.25),
+              color: const Color(0xFF6366F1).withOpacity(0.3),
             ),
           ),
           child: Column(
@@ -550,10 +550,17 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.lightbulb_outline,
-                    color: MetanoiaDesignSystem.textPrimary,
-                    size: 20,
+                  Container(
+                    padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6366F1).withOpacity(0.3), // Indigo
+                      borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
+                    ),
+                    child: const Icon(
+                      Icons.lightbulb,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
                   SizedBox(width: MetanoiaDesignSystem.spacingSM),
                   Text(
