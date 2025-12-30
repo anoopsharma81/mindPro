@@ -255,20 +255,12 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              print('LayoutBuilder constraints for "$title": ${constraints.maxWidth} x ${constraints.maxHeight}');
-              return Container(
-                width: constraints.maxWidth,
-                child: Text(
-                  content,
-                  style: MetanoiaDesignSystem.bodySmall.copyWith(
-                    color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-                  ),
-                  textAlign: TextAlign.left,
-                ),
-              );
-            },
+          Text(
+            content,
+            style: TextStyle(
+              fontSize: 12,
+              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+            ),
           ),
         ],
       ),
@@ -322,18 +314,12 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return Container(
-                width: constraints.maxWidth,
-                child: Text(
-                  content,
-                  style: MetanoiaDesignSystem.bodySmall.copyWith(
-                    color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-                  ),
-                ),
-              );
-            },
+          Text(
+            content,
+            style: TextStyle(
+              fontSize: 12,
+              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+            ),
           ),
         ],
       ),
@@ -351,18 +337,12 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: Colors.white.withOpacity(0.15),
         ),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Container(
-            width: constraints.maxWidth,
-            child: Text(
-              content,
-              style: MetanoiaDesignSystem.bodySmall.copyWith(
-                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-              ),
-            ),
-          );
-        },
+      child: Text(
+        content,
+        style: TextStyle(
+          fontSize: 12,
+          color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+        ),
       ),
     );
   }
