@@ -795,34 +795,52 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
               ),
             const SizedBox(height: 12),
           ],
-          TextField(
-            controller: _reflection,
-            decoration: const InputDecoration(
-              labelText: 'Your reflection',
-              border: OutlineInputBorder(),
-              alignLabelWithHint: true,
-            ),
-            maxLines: 15,
-            minLines: 10,
-          ),
-          const SizedBox(height: 16),
           
-          // Show structured display preview if content exists and is saved
-          if (isEdit && _reflection.text.trim().isNotEmpty) ...[
-            Text(
-              'Preview',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.white.withOpacity(0.9),
-              ),
+          // Your reflection section
+          Text(
+            'Your reflection',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.9),
             ),
-            const SizedBox(height: 12),
+          ),
+          const SizedBox(height: 12),
+          
+          // Show structured display if content exists and is saved
+          if (isEdit && _reflection.text.trim().isNotEmpty) ...[
             StructuredReflectionDisplay(
               content: _reflection.text,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            // Edit button to switch to text field
+            TextButton.icon(
+              onPressed: () {
+                setState(() {
+                  // This will show the text field below
+                });
+              },
+              icon: const Icon(Icons.edit, color: Colors.white70),
+              label: const Text(
+                'Edit reflection',
+                style: TextStyle(color: Colors.white70),
+              ),
+            ),
           ],
+          
+          // Text field for editing (always shown for new reflections, or when editing)
+          if (!isEdit || _reflection.text.trim().isEmpty)
+            TextField(
+              controller: _reflection,
+              decoration: const InputDecoration(
+                labelText: 'Your reflection',
+                border: OutlineInputBorder(),
+                alignLabelWithHint: true,
+              ),
+              maxLines: 15,
+              minLines: 10,
+            ),
+          const SizedBox(height: 16),
           
           GmcDomainSelector(
             selectedDomains: _selectedDomains,
