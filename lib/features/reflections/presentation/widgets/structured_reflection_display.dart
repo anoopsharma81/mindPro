@@ -188,7 +188,6 @@ class StructuredReflectionDisplay extends StatelessWidget {
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min, // Size to fit children
       children: sections,
     );
   }
@@ -202,12 +201,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
     Color borderColor,
     Color iconBgColor,
   ) {
-    // Debug: Print content length
-    print('Building section "$title" with content length: ${content.length}');
-    print('Content preview: ${content.substring(0, content.length > 100 ? 100 : content.length)}...');
-    
     return Container(
-      width: double.infinity, // Take full width
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -224,8 +218,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
@@ -255,14 +248,15 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          RichText(
-            text: TextSpan(
-              text: content,
-              style: TextStyle(
-                fontSize: 12,
-                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-              ),
+          Text(
+            content,
+            style: MetanoiaDesignSystem.bodySmall.copyWith(
+              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+              height: 1.6,
             ),
+            maxLines: null,
+            softWrap: true,
+            overflow: TextOverflow.visible,
           ),
         ],
       ),
@@ -271,7 +265,6 @@ class StructuredReflectionDisplay extends StatelessWidget {
   
   Widget _buildLearningPointsSection(String content) {
     return Container(
-      width: double.infinity, // Take full width
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -288,8 +281,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
@@ -316,14 +308,15 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          RichText(
-            text: TextSpan(
-              text: content,
-              style: TextStyle(
-                fontSize: 12,
-                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-              ),
+          Text(
+            content,
+            style: MetanoiaDesignSystem.bodySmall.copyWith(
+              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+              height: 1.6,
             ),
+            maxLines: null,
+            softWrap: true,
+            overflow: TextOverflow.visible,
           ),
         ],
       ),
@@ -332,7 +325,6 @@ class StructuredReflectionDisplay extends StatelessWidget {
   
   Widget _buildPlainContent(String content) {
     return Container(
-      width: double.infinity,
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.08),
@@ -341,14 +333,15 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: Colors.white.withOpacity(0.15),
         ),
       ),
-      child: RichText(
-        text: TextSpan(
-          text: content,
-          style: TextStyle(
-            fontSize: 12,
-            color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-          ),
+      child: Text(
+        content,
+        style: MetanoiaDesignSystem.bodySmall.copyWith(
+          color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+          height: 1.6,
         ),
+        maxLines: null,
+        softWrap: true,
+        overflow: TextOverflow.visible,
       ),
     );
   }
