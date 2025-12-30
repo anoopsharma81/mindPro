@@ -251,12 +251,19 @@ class StructuredReflectionDisplay extends StatelessWidget {
             ],
           ),
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          Text(
-            content,
-            style: MetanoiaDesignSystem.bodySmall.copyWith(
-              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-              height: 1.6,
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return Container(
+                width: constraints.maxWidth,
+                child: Text(
+                  content,
+                  style: MetanoiaDesignSystem.bodySmall.copyWith(
+                    color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+                    height: 1.6,
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
