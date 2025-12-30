@@ -325,14 +325,20 @@ app.post('/api/reflection/selfplay', verifyFirebaseToken, async (req, res) => {
 
 Your task: Analyze this clinical case using a structured clinical reasoning framework. Break down the doctor's thinking process and provide insights that enhance diagnostic reasoning and reduce cognitive bias.
 
-Framework to use:
-1. INPUT - What clinical information was presented
-2. PATTERN RECOGNITION - How the doctor approached the problem
-3. ANALYTICAL REASONING - Systematic analysis and differential diagnosis
-4. BIAS FILTER - Identify potential cognitive biases (anchoring, confirmation bias, premature closure, etc.)
-5. OUTPUT - Clinical decision and learning points
+CRITICAL REQUIREMENTS:
+- PRESERVE ALL original content, details, bullet points, subtopics, and explanations
+- DO NOT summarize, condense, or remove any information from the original
+- Enhance structure and clarity while keeping every detail
+- Add additional insights but never at the expense of original content
 
-Maintain the doctor's authentic voice but enhance clinical reasoning depth and systematic thinking.`
+Framework to use:
+1. INPUT - What clinical information was presented (preserve all details)
+2. PATTERN RECOGNITION - How the doctor approached the problem (preserve all observations)
+3. ANALYTICAL REASONING - Systematic analysis and differential diagnosis (preserve all subtopics, bullet points, detailed explanations)
+4. BIAS FILTER - Identify potential cognitive biases (preserve all original bias points, add more if helpful)
+5. OUTPUT - Clinical decision and learning points (preserve ALL original learning points and decisions, add more if helpful)
+
+Maintain the doctor's authentic voice but enhance clinical reasoning depth and systematic thinking. The output must be comprehensive and include ALL original information.`
       : `You are an expert NHS clinical educator helping doctors write high-quality reflections for their appraisal.
 
 GMC reflective practice guidelines:
@@ -343,10 +349,16 @@ GMC reflective practice guidelines:
 5. Conclude with what was learned
 6. Action plan for future practice
 
-Your task: Improve the doctor's reflection using the "What? So what? Now what?" framework. Make it more structured, insightful, and aligned with GMC requirements. Maintain the doctor's authentic voice but enhance depth and learning.`;
+CRITICAL REQUIREMENTS:
+- PRESERVE ALL original content, details, examples, and learning points
+- DO NOT summarize, condense, or remove any information from the original
+- Enhance structure and clarity while keeping every detail
+- Add additional insights but never at the expense of original content
+
+Your task: Improve the doctor's reflection using the "What? So what? Now what?" framework. Make it more structured, insightful, and aligned with GMC requirements. Maintain the doctor's authentic voice but enhance depth and learning. The output must include ALL original information.`;
 
     const userPrompt = isClinicalCase
-      ? `Analyze this clinical case using the clinical reasoning framework:
+      ? `Analyze this clinical case using the clinical reasoning framework. CRITICAL: Preserve ALL original content details while enhancing and structuring it.
 
 Title: ${title}
 Year: ${year}
@@ -357,22 +369,22 @@ ${context}
 Structure your analysis as:
 
 1. INPUT
-[Summarize key clinical information presented]
+[Summarize ALL key clinical information presented - preserve all details from original]
 
 2. PATTERN RECOGNITION
-[Describe the thinking approach used - pattern recognition, hypothetico-deductive reasoning, systematic approach]
+[Describe the thinking approach used - preserve original observations and enhance with pattern recognition, hypothetico-deductive reasoning, systematic approach]
 
 3. ANALYTICAL REASONING
-[Systematic analysis, differential diagnosis, key diagnostic features]
+[Include ALL original systematic analysis, differential diagnosis, and key diagnostic features - preserve all subtopics, bullet points, and detailed explanations. Expand on these with additional insights but DO NOT remove any original content]
 
 4. BIAS FILTER
-[Identify potential cognitive biases and how to avoid them]
+[Identify ALL potential cognitive biases mentioned in original - preserve all original bias points and expand with additional insights]
 
 5. OUTPUT
-[Clinical decision, learning points, and future approach]
+[Include ALL original clinical decisions and learning points - preserve every bullet point and detailed explanation. Add additional learning points but DO NOT remove any original content]
 
-Provide clear, educational insights that improve clinical reasoning.`
-      : `Improve this NHS reflection:
+IMPORTANT: The improved version must contain ALL the information from the original, just enhanced with better structure, clarity, and additional insights. Do not summarize or remove any details, bullet points, or explanations.`
+      : `Improve this NHS reflection. CRITICAL: Preserve ALL original content while enhancing and structuring it.
 
 Title: ${title}
 Year: ${year}
@@ -380,7 +392,7 @@ Year: ${year}
 Original reflection:
 ${context}
 
-Enhance it using the "What? So what? Now what?" framework while keeping the doctor's authentic voice.`;
+Enhance it using the "What? So what? Now what?" framework while keeping the doctor's authentic voice. Preserve ALL original details, examples, and learning points. Only enhance clarity and structure - do not remove or summarize content.`;
 
     // Call OpenAI API with timeout
     const completion = await Promise.race([
@@ -391,7 +403,7 @@ Enhance it using the "What? So what? Now what?" framework while keeping the doct
           { role: "user", content: userPrompt }
         ],
         temperature: 0.7,
-        max_tokens: 1500
+        max_tokens: 4000  // Increased to allow full preservation of detailed content
       }),
       new Promise((_, reject) => 
         setTimeout(() => reject(new Error('OpenAI API timeout')), 30000)
