@@ -203,6 +203,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
     Color iconBgColor,
   ) {
     return Container(
+      width: double.infinity, // Take full width
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -218,55 +219,58 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: borderColor.withOpacity(0.3),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min, // Size to fit content
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
-                decoration: BoxDecoration(
-                  color: iconBgColor.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
-                ),
-                child: Icon(
-                  icon,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              SizedBox(width: MetanoiaDesignSystem.spacingSM),
-              Expanded(
-                child: Text(
-                  title,
-                  style: MetanoiaDesignSystem.bodySmall.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: MetanoiaDesignSystem.textPrimary,
-                    fontSize: 13,
+      child: IntrinsicHeight( // Allow height to fit content
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min, // Size to fit content
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
+                  decoration: BoxDecoration(
+                    color: iconBgColor.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: Colors.white,
+                    size: 20,
                   ),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          Text(
-            content,
-            style: MetanoiaDesignSystem.bodySmall.copyWith(
-              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-              height: 1.6,
+                SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: MetanoiaDesignSystem.textPrimary,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            maxLines: null, // Allow unlimited lines
-            overflow: TextOverflow.visible, // Show all content
-            softWrap: true, // Enable text wrapping
-          ),
-        ],
+            SizedBox(height: MetanoiaDesignSystem.spacingMD),
+            Text(
+              content,
+              style: MetanoiaDesignSystem.bodySmall.copyWith(
+                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+                height: 1.6,
+              ),
+              maxLines: null, // Allow unlimited lines
+              overflow: TextOverflow.visible, // Show all content
+              softWrap: true, // Enable text wrapping
+            ),
+          ],
+        ),
       ),
     );
   }
   
   Widget _buildLearningPointsSection(String content) {
     return Container(
+      width: double.infinity, // Take full width
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -282,46 +286,48 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: const Color(0xFFA5B4FC).withOpacity(0.3), // Indigo 300
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min, // Size to fit content
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF818CF8).withOpacity(0.3), // Indigo 400
-                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
+      child: IntrinsicHeight( // Allow height to fit content
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min, // Size to fit content
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF818CF8).withOpacity(0.3), // Indigo 400
+                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
+                  ),
+                  child: const Icon(
+                    Icons.lightbulb,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.lightbulb,
-                  color: Colors.white,
-                  size: 20,
+                SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                Text(
+                  'Learning Points',
+                  style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: MetanoiaDesignSystem.textPrimary,
+                  ),
                 ),
-              ),
-              SizedBox(width: MetanoiaDesignSystem.spacingSM),
-              Text(
-                'Learning Points',
-                style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: MetanoiaDesignSystem.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: MetanoiaDesignSystem.spacingMD),
-          Text(
-            content,
-            style: MetanoiaDesignSystem.bodySmall.copyWith(
-              color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-              height: 1.6,
+              ],
             ),
-            maxLines: null, // Allow unlimited lines
-            overflow: TextOverflow.visible, // Show all content
-            softWrap: true, // Enable text wrapping
-          ),
-        ],
+            SizedBox(height: MetanoiaDesignSystem.spacingMD),
+            Text(
+              content,
+              style: MetanoiaDesignSystem.bodySmall.copyWith(
+                color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+                height: 1.6,
+              ),
+              maxLines: null, // Allow unlimited lines
+              overflow: TextOverflow.visible, // Show all content
+              softWrap: true, // Enable text wrapping
+            ),
+          ],
+        ),
       ),
     );
   }
