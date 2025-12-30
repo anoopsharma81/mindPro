@@ -202,6 +202,10 @@ class StructuredReflectionDisplay extends StatelessWidget {
     Color borderColor,
     Color iconBgColor,
   ) {
+    // Debug: Print content length
+    print('Building section "$title" with content length: ${content.length}');
+    print('Content preview: ${content.substring(0, content.length > 100 ? 100 : content.length)}...');
+    
     return Container(
       width: double.infinity, // Take full width
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
@@ -253,6 +257,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
           SizedBox(height: MetanoiaDesignSystem.spacingMD),
           LayoutBuilder(
             builder: (context, constraints) {
+              print('LayoutBuilder constraints for "$title": ${constraints.maxWidth} x ${constraints.maxHeight}');
               return Container(
                 width: constraints.maxWidth,
                 child: Text(
@@ -261,6 +266,7 @@ class StructuredReflectionDisplay extends StatelessWidget {
                     color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
                     height: 1.6,
                   ),
+                  textAlign: TextAlign.left,
                 ),
               );
             },
