@@ -7,6 +7,7 @@ import '../../../metanoia_reflection_schema.dart';
 import '../../../common/widgets/help_tooltip.dart';
 import '../../../services/api_service.dart';
 import '../../../core/logger.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 const _uuid = Uuid();
 
@@ -334,20 +335,16 @@ class _MetanoiaReflectionEditPageState extends ConsumerState<MetanoiaReflectionE
   @override
   Widget build(BuildContext context) {
     if (!_hasLoaded || _isLoading) {
-      return Scaffold(
-        backgroundColor: const Color(0xFF0C2F37),
+      return GradientScaffold(
         appBar: AppBar(
-          backgroundColor: const Color(0xFF0C2F37),
           title: const Text('Metanoia Reflection'),
         ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C2F37),
+    return GradientScaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0C2F37),
         title: Text(widget.id != null ? 'Edit Metanoia Reflection' : 'New Metanoia Reflection'),
         actions: [
           HelpButton(

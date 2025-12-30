@@ -6,6 +6,7 @@ import '../data/collective_reflection_repository.dart';
 import '../data/collective_reflection.dart';
 import '../../../core/logger.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 class SavedCollectiveReflectionsPage extends ConsumerStatefulWidget {
   const SavedCollectiveReflectionsPage({super.key});
@@ -161,7 +162,7 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Saved Collective Reflections'),
         leading: IconButton(
@@ -319,4 +320,6 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
     );
   }
 }
+
+
 

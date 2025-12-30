@@ -16,6 +16,7 @@ import 'widgets/prediction_section.dart';
 import 'widgets/feedback_section.dart';
 import 'widgets/bias_section.dart';
 import 'widgets/update_rule_section.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 const _uuid = Uuid();
 
@@ -281,7 +282,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
@@ -294,7 +295,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
     }
     
     if (_error != null) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
@@ -340,7 +341,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
     }
     
     if (_isGenerating) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
@@ -393,7 +394,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
     }
     
     if (_loop == null) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
@@ -442,7 +443,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
     }
     
     // Display the learning loop
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Learning Loop'),
         leading: IconButton(

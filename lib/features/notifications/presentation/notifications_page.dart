@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../services/notification_service.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
@@ -146,8 +147,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C2F37),
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
         leading: IconButton(

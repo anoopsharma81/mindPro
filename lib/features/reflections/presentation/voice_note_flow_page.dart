@@ -6,6 +6,7 @@ import '../../../services/voice_transcription_service.dart';
 import '../../../core/logger.dart';
 import 'widgets/voice_note_recorder.dart';
 import 'voice_transcription_review_page.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 /// Voice note flow coordinator
 /// Handles: Permission → Record → Transcribe → Review
@@ -324,7 +325,7 @@ class _VoiceNoteFlowPageState extends ConsumerState<VoiceNoteFlowPage> {
   
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Record Voice Note'),
         leading: IconButton(

@@ -37,13 +37,8 @@ service cloud.firestore {
       }
       
       // Collective Reflections - scoped to user (not year-based)
-      // Allow list on the collection (for queries)
-      match /collective_reflections/{document=**} {
-        allow list: if isOwner(uid);
-      }
-      // Allow read, write on individual documents
       match /collective_reflections/{crid} { 
-        allow read, write: if isOwner(uid); 
+        allow read, write, list: if request.auth != null && request.auth.uid == uid; 
       }
     }
     

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'auth_provider.dart';
 import '../profile/profile_model.dart';
 import '../profile/profile_repository.dart';
+import '../../shared/widgets/gradient_scaffold.dart';
 
 class SignupPage extends ConsumerStatefulWidget {
   const SignupPage({super.key});
@@ -163,8 +164,7 @@ class _SignupPageState extends ConsumerState<SignupPage> {
     const textColor = Color(0xFFF5F3F0);
     const buttonBackgroundColor = Colors.black;
     
-    return Scaffold(
-      backgroundColor: backgroundColor,
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Sign Up', style: TextStyle(color: textColor)),
         backgroundColor: backgroundColor,

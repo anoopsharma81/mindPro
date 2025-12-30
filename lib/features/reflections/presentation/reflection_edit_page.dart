@@ -8,6 +8,7 @@ import '../data/reflection.dart';
 import '../../../common/widgets/gmc_domain_selector.dart';
 import '../../../common/widgets/phi_warning_dialog.dart';
 import '../../../common/widgets/help_tooltip.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 // import '../../../common/widgets/voice_input_field.dart'; // Temporarily disabled until flutter pub get
 import '../../../common/utils/phi_detector.dart';
 import '../../../services/api_service.dart';
@@ -580,7 +581,7 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
         ? (_title.text.isNotEmpty && _reflection.text.isNotEmpty)
         : _reflection.text.isNotEmpty;
     
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: Text(isEdit? 'Edit Reflection' : 'New Reflection'),
         leading: IconButton(

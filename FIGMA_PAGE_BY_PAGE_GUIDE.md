@@ -21,8 +21,7 @@ This guide walks you through converting your Figma designs to Flutter code, one 
 
 Choose one page/screen to work on (e.g., Dashboard, Login, Reflections List).
 
-### Step 2: Extract Design Tokens
-
+### Step 2: R
 For each page, extract these values:
 
 #### A. Colors
@@ -419,4 +418,5 @@ If you add new design tokens, document them in the design system file.
 ---
 
 **Remember**: Take it one page at a time. Quality over speed! 🎨
+
 

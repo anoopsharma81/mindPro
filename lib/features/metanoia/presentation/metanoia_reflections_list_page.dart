@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../data/metanoia_reflection_repository.dart';
 import '../../../metanoia_reflection_schema.dart';
 import 'metanoia_reflection_edit_page.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 class MetanoiaReflectionsListPage extends ConsumerStatefulWidget {
   const MetanoiaReflectionsListPage({super.key});
@@ -85,10 +86,8 @@ class _MetanoiaReflectionsListPageState extends ConsumerState<MetanoiaReflection
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C2F37),
+    return GradientScaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0C2F37),
         title: const Text('Metanoia Reflections'),
         actions: [
           IconButton(

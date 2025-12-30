@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/cpd_repository.dart';
 import '../data/cpd_entry.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 /// CPD Import page for importing from various sources
 class CpdImportPage extends ConsumerStatefulWidget {
@@ -199,7 +200,7 @@ class _CpdImportPageState extends ConsumerState<CpdImportPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Import CPD'),
         leading: IconButton(

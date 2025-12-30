@@ -11,6 +11,7 @@ import '../../../services/document_extraction_service.dart';
 import '../../../core/logger.dart';
 import 'widgets/ai_processing_indicator.dart';
 import 'ai_draft_review_page.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 /// Coordinator page for creating reflection from document/photo
 class ReflectionFromDocumentPage extends ConsumerStatefulWidget {
@@ -365,7 +366,7 @@ class _ReflectionFromDocumentPageState
     }
 
     // This should rarely be visible since we navigate immediately
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Create Reflection'),
         leading: IconButton(
