@@ -469,7 +469,10 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         'INPUT',
         inputMatch.group(1)?.trim() ?? '',
         Icons.description,
-        const Color(0xFF3B82F6), // Blue
+        const Color(0xFF3B82F6), // Blue 500
+        const Color(0xFF2563EB), // Blue 600
+        const Color(0xFF93C5FD), // Blue 300
+        const Color(0xFF60A5FA), // Blue 400
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -479,7 +482,10 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         'PATTERN RECOGNITION',
         patternMatch.group(1)?.trim() ?? '',
         Icons.remove_red_eye,
-        const Color(0xFF8B5CF6), // Purple
+        const Color(0xFF8B5CF6), // Purple 500
+        const Color(0xFF7C3AED), // Purple 600
+        const Color(0xFFC4B5FD), // Purple 300
+        const Color(0xFFA78BFA), // Purple 400
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -489,7 +495,10 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         'ANALYTICAL REASONING',
         analyticalMatch.group(1)?.trim() ?? '',
         Icons.psychology,
-        const Color(0xFFF59E0B), // Amber/Orange
+        const Color(0xFFF59E0B), // Amber 500
+        const Color(0xFFEA580C), // Orange 600
+        const Color(0xFFFCD34D), // Amber 300
+        const Color(0xFFFBBF24), // Amber 400
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -499,7 +508,10 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         'BIAS FILTER',
         biasMatch.group(1)?.trim() ?? '',
         Icons.shield,
-        const Color(0xFFF43F5E), // Rose/Red
+        const Color(0xFFF43F5E), // Rose 500
+        const Color(0xFFDC2626), // Red 600
+        const Color(0xFFFDA4AF), // Rose 300
+        const Color(0xFFFB7185), // Rose 400
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -509,7 +521,10 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         'Clinical Decision:',
         clinicalMatch.group(1)?.trim() ?? '',
         Icons.check_circle,
-        const Color(0xFF10B981), // Emerald/Green
+        const Color(0xFF10B981), // Emerald 500
+        const Color(0xFF16A34A), // Green 600
+        const Color(0xFF6EE7B7), // Emerald 300
+        const Color(0xFF34D399), // Emerald 400
       ));
       sections.add(SizedBox(height: MetanoiaDesignSystem.spacingMD));
     }
@@ -539,10 +554,17 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
         Container(
           padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
           decoration: BoxDecoration(
-            color: const Color(0xFF6366F1).withOpacity(0.2), // Indigo background
+            gradient: LinearGradient(
+              colors: [
+                const Color(0xFF6366F1).withOpacity(0.2), // Indigo 500
+                const Color(0xFF4F46E5).withOpacity(0.2), // Indigo 600
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
             borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
             border: Border.all(
-              color: const Color(0xFF6366F1).withOpacity(0.3),
+              color: const Color(0xFFA5B4FC).withOpacity(0.3), // Indigo 300
             ),
           ),
           child: Column(
@@ -553,7 +575,7 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
                   Container(
                     padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF6366F1).withOpacity(0.3), // Indigo
+                      color: const Color(0xFF818CF8).withOpacity(0.3), // Indigo 400
                       borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
                     ),
                     child: const Icon(
@@ -592,14 +614,29 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
     );
   }
   
-  Widget _buildSection(String title, String content, IconData icon, Color iconColor) {
+  Widget _buildSection(
+    String title,
+    String content,
+    IconData icon,
+    Color gradientStart,
+    Color gradientEnd,
+    Color borderColor,
+    Color iconBgColor,
+  ) {
     return Container(
       padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        gradient: LinearGradient(
+          colors: [
+            gradientStart.withOpacity(0.2),
+            gradientEnd.withOpacity(0.2),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
         border: Border.all(
-          color: Colors.white.withOpacity(0.15),
+          color: borderColor.withOpacity(0.3),
         ),
       ),
       child: Column(
@@ -610,7 +647,7 @@ ${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${w
               Container(
                 padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
                 decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.3),
+                  color: iconBgColor.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusSM),
                 ),
                 child: Icon(
