@@ -264,7 +264,6 @@ class StructuredReflectionDisplay extends StatelessWidget {
                   content,
                   style: MetanoiaDesignSystem.bodySmall.copyWith(
                     color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-                    height: 1.6,
                   ),
                   textAlign: TextAlign.left,
                 ),
@@ -331,7 +330,6 @@ class StructuredReflectionDisplay extends StatelessWidget {
                   content,
                   style: MetanoiaDesignSystem.bodySmall.copyWith(
                     color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-                    height: 1.6,
                   ),
                 ),
               );
@@ -361,7 +359,6 @@ class StructuredReflectionDisplay extends StatelessWidget {
               content,
               style: MetanoiaDesignSystem.bodySmall.copyWith(
                 color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
-                height: 1.6,
               ),
             ),
           );
