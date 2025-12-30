@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/gmc_domain.dart';
 
-/// Multi-select widget for GMC domains with large card design
+/// Multi-select widget for GMC domains with large card design matching Figma
 class GmcDomainSelector extends StatelessWidget {
   final List<int> selectedDomains;
   final ValueChanged<List<int>> onChanged;
@@ -25,6 +25,19 @@ class GmcDomainSelector extends StatelessWidget {
     }
   }
   
+  Color _getBackgroundColor(GmcDomain domain) {
+    switch (domain) {
+      case GmcDomain.knowledge:
+        return const Color(0xFF7C3AED); // Purple 600-700
+      case GmcDomain.safety:
+        return const Color(0xFF8B4513); // Rust/Brown-Red
+      case GmcDomain.communication:
+        return const Color(0xFF1E3A4C); // Dark Teal/Slate
+      case GmcDomain.trust:
+        return const Color(0xFF065F46); // Dark Green 800-900
+    }
+  }
+  
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -33,45 +46,51 @@ class GmcDomainSelector extends StatelessWidget {
         Text(
           'GMC Domains',
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withOpacity(0.9),
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
           ),
         ),
         const SizedBox(height: 8),
         Text(
           'Which areas of Good Medical Practice does this reflection address?',
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 15,
             color: Colors.white.withOpacity(0.7),
           ),
         ),
-        const SizedBox(height: 16),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.4,
-          children: GmcDomain.values.map((domain) {
-            final isSelected = selectedDomains.contains(domain.number);
-            return _DomainCard(
-              domain: domain,
-              isSelected: isSelected,
-              icon: _getIconForDomain(domain),
-              onTap: () {
-                final newDomains = List<int>.from(selectedDomains);
-                if (isSelected) {
-                  newDomains.remove(domain.number);
-                } else {
-                  newDomains.add(domain.number);
-                }
-                newDomains.sort();
-                onChanged(newDomains);
-              },
+        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Calculate box width based on available space
+            final spacing = 18.0;
+            final boxWidth = (constraints.maxWidth - spacing) / 2;
+            
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: GmcDomain.values.map((domain) {
+                final isSelected = selectedDomains.contains(domain.number);
+                return _DomainCard(
+                  domain: domain,
+                  isSelected: isSelected,
+                  icon: _getIconForDomain(domain),
+                  backgroundColor: _getBackgroundColor(domain),
+                  width: boxWidth,
+                  onTap: () {
+                    final newDomains = List<int>.from(selectedDomains);
+                    if (isSelected) {
+                      newDomains.remove(domain.number);
+                    } else {
+                      newDomains.add(domain.number);
+                    }
+                    newDomains.sort();
+                    onChanged(newDomains);
+                  },
+                );
+              }).toList(),
             );
-          }).toList(),
+          },
         ),
       ],
     );
@@ -82,12 +101,16 @@ class _DomainCard extends StatelessWidget {
   final GmcDomain domain;
   final bool isSelected;
   final IconData icon;
+  final Color backgroundColor;
+  final double width;
   final VoidCallback onTap;
   
   const _DomainCard({
     required this.domain,
     required this.isSelected,
     required this.icon,
+    required this.backgroundColor,
+    required this.width,
     required this.onTap,
   });
   
@@ -96,60 +119,62 @@ class _DomainCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
+        width: width,
+        height: 150, // Fixed height for consistent card size
         decoration: BoxDecoration(
-          color: domain.color.withOpacity(0.3),
-          borderRadius: BorderRadius.circular(16),
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(24), // Large rounded corners (rounded-3xl)
           border: Border.all(
-            color: isSelected 
-                ? Colors.white.withOpacity(0.5) 
-                : domain.color.withOpacity(0.2),
-            width: 2,
+            color: Colors.white.withOpacity(0.15), // Subtle lighter border
+            width: 1.5,
           ),
         ),
         child: Stack(
           children: [
             // Content
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(24), // Generous padding (p-6)
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Icon
+                  // Icon - centered at top
                   Icon(
                     icon,
-                    size: 32,
+                    size: 44, // Medium-large icon (40-48px)
                     color: Colors.white.withOpacity(0.9),
                   ),
-                  const SizedBox(height: 12),
-                  // Domain name
+                  const SizedBox(height: 16),
+                  // Domain name - white, centered
                   Text(
                     domain.shortName,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
+                      height: 1.3,
                     ),
                   ),
                 ],
               ),
             ),
-            // Checkmark
+            // Checkmark - white circle with green check in top-right corner
             if (isSelected)
               Positioned(
-                top: 8,
-                right: 8,
+                top: 12,
+                right: 12,
                 child: Container(
-                  width: 28,
-                  height: 28,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.check,
-                    size: 18,
-                    color: domain.color,
+                    size: 20,
+                    color: Color(0xFF10B981), // Green checkmark
                   ),
                 ),
               ),
