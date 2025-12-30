@@ -71,32 +71,32 @@ class StructuredReflectionDisplay extends StatelessWidget {
     
     // Parse sections using regex patterns
     final inputMatch = RegExp(
-      r'1\.\s*INPUT[:\s]+(.*?)(?=2\.\s*PATTERN|$)', 
+      r'1\.\s*INPUT[:\s]*\n+(.*?)(?=\n\s*2\.\s*PATTERN|$)', 
       caseSensitive: false, multiLine: true, dotAll: true,
     ).firstMatch(text);
     
     final patternMatch = RegExp(
-      r'2\.\s*PATTERN RECOGNITION[:\s]+(.*?)(?=3\.\s*ANALYTICAL|$)', 
+      r'2\.\s*PATTERN RECOGNITION[:\s]*\n+(.*?)(?=\n\s*3\.\s*ANALYTICAL|$)', 
       caseSensitive: false, multiLine: true, dotAll: true,
     ).firstMatch(text);
     
     final analyticalMatch = RegExp(
-      r'3\.\s*ANALYTICAL REASONING[:\s]+(.*?)(?=4\.\s*BIAS|$)', 
+      r'3\.\s*ANALYTICAL REASONING[:\s]*\n+(.*?)(?=\n\s*4\.\s*BIAS|$)', 
       caseSensitive: false, multiLine: true, dotAll: true,
     ).firstMatch(text);
     
     final biasMatch = RegExp(
-      r'4\.\s*BIAS FILTER[:\s]+(.*?)(?=5\.\s*OUTPUT|Clinical Decision|Learning Points|$)', 
+      r'4\.\s*BIAS FILTER[:\s]*\n+(.*?)(?=\n\s*5\.\s*OUTPUT|Clinical Decision|Learning Points|$)', 
       caseSensitive: false, multiLine: true, dotAll: true,
     ).firstMatch(text);
     
     final clinicalMatch = RegExp(
-      r'Clinical Decision:[:\s]+(.*?)(?=Learning Points|$)', 
+      r'(?:5\.\s*OUTPUT|Clinical Decision:)[:\s]*\n+(.*?)(?=\n\s*Learning Points|$)', 
       caseSensitive: false, multiLine: true, dotAll: true,
     ).firstMatch(text);
     
     final learningMatch = RegExp(
-      r'Learning Points?:[:\s]+((?:(?:•|-|\d+\.)\s+[^\n]+\n?)+)', 
+      r'Learning Points?:[:\s]*\n+(.*?)$', 
       caseSensitive: false, multiLine: true, dotAll: true,
     ).firstMatch(text);
     
@@ -252,15 +252,12 @@ class StructuredReflectionDisplay extends StatelessWidget {
               ],
             ),
             SizedBox(height: MetanoiaDesignSystem.spacingMD),
-            Text(
+            SelectableText(
               content,
               style: MetanoiaDesignSystem.bodySmall.copyWith(
                 color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
                 height: 1.6,
               ),
-              maxLines: null, // Allow unlimited lines
-              overflow: TextOverflow.visible, // Show all content
-              softWrap: true, // Enable text wrapping
             ),
           ],
         ),
@@ -316,15 +313,12 @@ class StructuredReflectionDisplay extends StatelessWidget {
               ],
             ),
             SizedBox(height: MetanoiaDesignSystem.spacingMD),
-            Text(
+            SelectableText(
               content,
               style: MetanoiaDesignSystem.bodySmall.copyWith(
                 color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
                 height: 1.6,
               ),
-              maxLines: null, // Allow unlimited lines
-              overflow: TextOverflow.visible, // Show all content
-              softWrap: true, // Enable text wrapping
             ),
           ],
         ),
@@ -342,15 +336,12 @@ class StructuredReflectionDisplay extends StatelessWidget {
           color: Colors.white.withOpacity(0.15),
         ),
       ),
-      child: Text(
+      child: SelectableText(
         content,
         style: MetanoiaDesignSystem.bodySmall.copyWith(
           color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
           height: 1.6,
         ),
-        maxLines: null, // Allow unlimited lines
-        overflow: TextOverflow.visible, // Show all content
-        softWrap: true, // Enable text wrapping
       ),
     );
   }
