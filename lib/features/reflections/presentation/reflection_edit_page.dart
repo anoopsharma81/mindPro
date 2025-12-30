@@ -691,19 +691,22 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
+                  color: const Color(0xFF334155).withOpacity(0.2), // slate-700/20
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFF94A3B8).withOpacity(0.3), // slate-400/30
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.mic, size: 16, color: Colors.blue.shade700),
+                    Icon(Icons.mic, size: 16, color: Colors.white.withOpacity(0.7)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Voice Note • ${_model!.transcriptionMethod ?? "transcribed"}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.blue.shade700,
+                          color: Colors.white.withOpacity(0.7),
                         ),
                       ),
                     ),
@@ -717,21 +720,24 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.grey.shade200,
+                color: const Color(0xFF334155).withOpacity(0.2), // slate-700/20
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: const Color(0xFF94A3B8).withOpacity(0.3), // slate-400/30
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.calendar_today, size: 16, color: Colors.grey.shade700),
+                      Icon(Icons.calendar_today, size: 16, color: Colors.white.withOpacity(0.7)),
                       const SizedBox(width: 8),
                       Text(
                         'Created: ${DateFormat('MMM d, yyyy').format(_model!.createdAt)} at ${DateFormat('h:mm a').format(_model!.createdAt)}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade700,
+                          color: Colors.white.withOpacity(0.7),
                         ),
                       ),
                     ],
@@ -740,13 +746,13 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.update, size: 16, color: Colors.grey.shade700),
+                        Icon(Icons.update, size: 16, color: Colors.white.withOpacity(0.7)),
                         const SizedBox(width: 8),
                         Text(
                           'Updated: ${DateFormat('MMM d, yyyy').format(_model!.updatedAt)} at ${DateFormat('h:mm a').format(_model!.updatedAt)}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: Colors.white.withOpacity(0.7),
                           ),
                         ),
                       ],
