@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/gmc_domain.dart';
 
-/// Multi-select widget for GMC domains
+/// Multi-select widget for GMC domains with large card design
 class GmcDomainSelector extends StatelessWidget {
   final List<int> selectedDomains;
   final ValueChanged<List<int>> onChanged;
@@ -12,6 +12,19 @@ class GmcDomainSelector extends StatelessWidget {
     required this.onChanged,
   });
   
+  IconData _getIconForDomain(GmcDomain domain) {
+    switch (domain) {
+      case GmcDomain.knowledge:
+        return Icons.menu_book; // Book/knowledge icon
+      case GmcDomain.safety:
+        return Icons.shield; // Shield for safety
+      case GmcDomain.communication:
+        return Icons.chat_bubble; // Chat bubble for communication
+      case GmcDomain.trust:
+        return Icons.handshake; // Handshake for trust
+    }
+  }
+  
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -19,74 +32,130 @@ class GmcDomainSelector extends StatelessWidget {
       children: [
         Text(
           'GMC Domains',
-          style: Theme.of(context).textTheme.titleSmall,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Colors.white.withOpacity(0.9),
+          ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Select which GMC Good Medical Practice domains this reflection addresses:',
-          style: Theme.of(context).textTheme.bodySmall,
+          'Which areas of Good Medical Practice does this reflection address?',
+          style: TextStyle(
+            fontSize: 14,
+            color: Colors.white.withOpacity(0.7),
+          ),
         ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const SizedBox(height: 16),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.4,
           children: GmcDomain.values.map((domain) {
             final isSelected = selectedDomains.contains(domain.number);
-            return FilterChip(
-              label: Text(
-                domain.shortName,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isSelected ? domain.color : null,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-              selected: isSelected,
-              onSelected: (selected) {
+            return _DomainCard(
+              domain: domain,
+              isSelected: isSelected,
+              icon: _getIconForDomain(domain),
+              onTap: () {
                 final newDomains = List<int>.from(selectedDomains);
-                if (selected) {
-                  newDomains.add(domain.number);
-                } else {
+                if (isSelected) {
                   newDomains.remove(domain.number);
+                } else {
+                  newDomains.add(domain.number);
                 }
                 newDomains.sort();
                 onChanged(newDomains);
               },
-              avatar: CircleAvatar(
-                backgroundColor: isSelected ? domain.color : Colors.grey.shade400,
-                radius: 12,
-                child: Text(
-                  domain.number.toString(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              selectedColor: domain.backgroundColor,
-              checkmarkColor: domain.color,
-              side: isSelected
-                  ? BorderSide(color: domain.borderColor, width: 1.5)
-                  : BorderSide(color: Colors.grey.shade300, width: 1),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
             );
           }).toList(),
         ),
-        const SizedBox(height: 8),
-        // Show selected domains with full names
-        if (selectedDomains.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Selected: ${selectedDomains.map((n) => GmcDomain.fromNumber(n).displayName).join(', ')}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ],
+    );
+  }
+}
+
+class _DomainCard extends StatelessWidget {
+  final GmcDomain domain;
+  final bool isSelected;
+  final IconData icon;
+  final VoidCallback onTap;
+  
+  const _DomainCard({
+    required this.domain,
+    required this.isSelected,
+    required this.icon,
+    required this.onTap,
+  });
+  
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: domain.color.withOpacity(0.3),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected 
+                ? Colors.white.withOpacity(0.5) 
+                : domain.color.withOpacity(0.2),
+            width: 2,
+          ),
+        ),
+        child: Stack(
+          children: [
+            // Content
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Icon
+                  Icon(
+                    icon,
+                    size: 32,
+                    color: Colors.white.withOpacity(0.9),
+                  ),
+                  const SizedBox(height: 12),
+                  // Domain name
+                  Text(
+                    domain.shortName,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Checkmark
+            if (isSelected)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check,
+                    size: 18,
+                    color: domain.color,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -125,8 +194,4 @@ class GmcDomainChips extends StatelessWidget {
     );
   }
 }
-
-
-
-
 
