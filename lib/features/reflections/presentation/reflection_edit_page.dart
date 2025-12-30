@@ -805,6 +805,24 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
             minLines: 10,
           ),
           const SizedBox(height: 16),
+          
+          // Show structured display preview if content exists and is saved
+          if (isEdit && _reflection.text.trim().isNotEmpty) ...[
+            Text(
+              'Preview',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white.withOpacity(0.9),
+              ),
+            ),
+            const SizedBox(height: 12),
+            StructuredReflectionDisplay(
+              content: _reflection.text,
+            ),
+            const SizedBox(height: 16),
+          ],
+          
           GmcDomainSelector(
             selectedDomains: _selectedDomains,
             onChanged: (domains) {
