@@ -84,6 +84,7 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
   bool _hasLoaded = false;
   Timer? _titleGenerationTimer;
   bool _isGeneratingTitle = false;
+  bool _isEditingText = false; // Track if user clicked "Edit reflection" button
   
   Future<void> _load() async {
     if (widget.id != null) {
@@ -813,8 +814,8 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
           ),
           const SizedBox(height: 12),
           
-          // Show structured display if content exists and is saved
-          if (isEdit && _reflection.text.trim().isNotEmpty) ...[
+          // Show structured display if content exists and is saved, and user hasn't clicked edit
+          if (isEdit && _reflection.text.trim().isNotEmpty && !_isEditingText) ...[
             StructuredReflectionDisplay(
               content: _reflection.text,
             ),
@@ -823,7 +824,7 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
             TextButton.icon(
               onPressed: () {
                 setState(() {
-                  // This will show the text field below
+                  _isEditingText = true; // Show text field
                 });
               },
               icon: const Icon(Icons.edit, color: Colors.white70),
@@ -834,8 +835,8 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
             ),
           ],
           
-          // Text field for editing (always shown for new reflections, or when editing)
-          if (!isEdit || _reflection.text.trim().isEmpty)
+          // Text field for editing (always shown for new reflections, or when editing, or when user clicked edit button)
+          if (!isEdit || _reflection.text.trim().isEmpty || _isEditingText)
             TextField(
               controller: _reflection,
               decoration: const InputDecoration(
