@@ -16,6 +16,7 @@ import '../../../core/logger.dart';
 import 'selfplay_runner.dart';
 import 'reflection_templates.dart';
 import 'widgets/audio_player_widget.dart';
+import 'widgets/structured_reflection_display.dart';
 
 /// Provider to hold initial reflection data for new reflections
 class InitialReflectionData {
