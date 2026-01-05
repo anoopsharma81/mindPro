@@ -70,7 +70,9 @@ class _SignupPageState extends ConsumerState<SignupPage> {
       }
       
       if (mounted) {
-        context.go('/');
+        // New accounts should go to onboarding (which includes GDPR disclosure)
+        // Don't rely on router redirect - go directly to onboarding
+        context.go('/onboarding');
       }
     } catch (e) {
       setState(() {
@@ -134,7 +136,8 @@ class _SignupPageState extends ConsumerState<SignupPage> {
       }
       
       if (mounted) {
-        context.go('/');
+        // New OAuth accounts should go to onboarding (which includes GDPR disclosure)
+        context.go('/onboarding');
       }
     } catch (e) {
       if (mounted) {

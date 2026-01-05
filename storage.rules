@@ -18,6 +18,12 @@ service firebase.storage {
       allow write: if isOwner(userId);
     }
     
+    // Explicit rule for profile pictures (redundant but ensures it works)
+    match /users/{userId}/profile/{fileName} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
+    }
+    
     // Note: Firebase Functions use Admin SDK which bypasses these rules
     // So the extract function can access files regardless of these rules
     // These rules only apply to client-side access (Flutter app)

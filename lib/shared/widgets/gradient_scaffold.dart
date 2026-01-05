@@ -25,10 +25,24 @@ class GradientScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Calculate top padding to account for AppBar height
+    final appBarHeight = appBar?.preferredSize.height ?? 0.0;
+    final statusBarHeight = MediaQuery.of(context).padding.top;
+    final totalTopPadding = appBarHeight + statusBarHeight;
+    
     return Scaffold(
       backgroundColor: Colors.transparent, // Transparent so gradient shows through
+      extendBodyBehindAppBar: true, // Allow body to extend behind AppBar
       appBar: appBar,
-      body: GradientBackground(child: body),
+      body: GradientBackground(
+        child: SafeArea(
+          top: false, // Don't add SafeArea top padding, we'll handle it manually
+          child: Padding(
+            padding: EdgeInsets.only(top: totalTopPadding),
+            child: body,
+          ),
+        ),
+      ),
       bottomNavigationBar: bottomNavigationBar,
       floatingActionButton: floatingActionButton,
       floatingActionButtonLocation: floatingActionButtonLocation,

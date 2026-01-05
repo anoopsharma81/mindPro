@@ -11,7 +11,7 @@ class BottomNavBar extends StatelessWidget {
     
     return Container(
       decoration: BoxDecoration(
-        color: MetanoiaDesignSystem.surface,
+        color: Colors.transparent, // Transparent to match theme gradient
         boxShadow: MetanoiaDesignSystem.shadowMD,
       ),
       child: SafeArea(
@@ -98,7 +98,7 @@ class _NavButton extends StatelessWidget {
               size: 26,
               color: isActiveButton
                   ? MetanoiaDesignSystem.primary
-                  : MetanoiaDesignSystem.textOnLight.withOpacity(0.6),
+                  : const Color(0xFF6B8E8E), // Darker teal-gray for visibility
             ),
             SizedBox(height: MetanoiaDesignSystem.spacingXS),
             Text(
@@ -106,7 +106,7 @@ class _NavButton extends StatelessWidget {
               style: MetanoiaDesignSystem.labelSmall.copyWith(
                 color: isActiveButton
                     ? MetanoiaDesignSystem.primary
-                    : MetanoiaDesignSystem.textOnLight.withOpacity(0.6),
+                    : const Color(0xFF6B8E8E), // Darker teal-gray for visibility
                 fontWeight: isActiveButton
                     ? MetanoiaDesignSystem.medium
                     : MetanoiaDesignSystem.regular,

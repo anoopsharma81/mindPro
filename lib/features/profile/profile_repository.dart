@@ -26,14 +26,87 @@ class ProfileRepository {
   /// Create or update profile
   Future<void> saveProfile(Profile profile) async {
     try {
+      final json = profile.toJson();
+      Logger.info('Saving profile with data: $json');
+      
+      // Use setDocument with merge: true to ensure all fields are updated
+      // This works for both creating and updating
       await _firestore.setDocument(
         _firestore.profileDoc,
-        profile.toJson(),
+        json,
         merge: true,
       );
+      
+      // Verify it was saved by reading it back
+      final verifyDoc = await _firestore.getDocument(_firestore.profileDoc);
+      if (verifyDoc.exists) {
+        final savedData = verifyDoc.data()!;
+        Logger.info('Profile saved. Verifying profilePictureUrl in Firestore: ${savedData['profilePictureUrl']}');
+        
+        // If profilePictureUrl doesn't match, try updating it explicitly
+        if (profile.profilePictureUrl != null && savedData['profilePictureUrl'] != profile.profilePictureUrl) {
+          Logger.warning('Profile picture URL mismatch! Updating explicitly...');
+          await _firestore.updateDocument(
+            _firestore.profileDoc,
+            {'profilePictureUrl': profile.profilePictureUrl},
+          );
+          Logger.info('Profile picture URL updated explicitly');
+        }
+      }
     } catch (e, stack) {
       Logger.error('Failed to save profile', e, stack);
       rethrow;
+    }
+  }
+  
+  /// Update only the profile picture URL
+  Future<void> updateProfilePictureUrl(String? photoUrl) async {
+    try {
+      Logger.info('Updating profile picture URL to: $photoUrl');
+      
+      // Always use updateDocument to explicitly set the field
+      final updateData = <String, dynamic>{
+        'profilePictureUrl': photoUrl,
+        'updatedAt': DateTime.now().toIso8601String(),
+      };
+      
+      await _firestore.updateDocument(_firestore.profileDoc, updateData);
+      Logger.info('Profile picture URL updated successfully');
+      
+      // Verify it was saved
+      final verifyDoc = await _firestore.getDocument(_firestore.profileDoc);
+      if (verifyDoc.exists) {
+        final savedData = verifyDoc.data()!;
+        Logger.info('Verified profilePictureUrl in Firestore: ${savedData['profilePictureUrl']}');
+        if (savedData['profilePictureUrl'] != photoUrl) {
+          Logger.warning('Profile picture URL mismatch after update! Expected: $photoUrl, Got: ${savedData['profilePictureUrl']}');
+          // Try one more time with setDocument
+          await _firestore.setDocument(
+            _firestore.profileDoc,
+            updateData,
+            merge: true,
+          );
+          Logger.info('Retried with setDocument');
+        }
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to update profile picture URL', e, stack);
+      // If update fails (document might not exist), try set with merge
+      try {
+        final updateData = <String, dynamic>{
+          'profilePictureUrl': photoUrl,
+          'updatedAt': DateTime.now().toIso8601String(),
+        };
+        await _firestore.setDocument(
+          _firestore.profileDoc,
+          updateData,
+          merge: true,
+        );
+        Logger.info('Profile picture URL saved using setDocument with merge');
+      } catch (e2, stack2) {
+        Logger.error('Failed to save profile picture URL with setDocument', e2, stack2);
+        rethrow;
+      }
     }
   }
   

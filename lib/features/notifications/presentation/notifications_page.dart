@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../services/notification_service.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
+import '../../../shared/widgets/app_bar_with_profile.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
@@ -148,8 +149,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
-      appBar: AppBar(
-        title: const Text('Notifications'),
+      appBar: AppBarWithProfile(
+        title: 'Notifications',
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/'),

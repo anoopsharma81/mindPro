@@ -948,6 +948,64 @@ class ApiService {
     }
   }
 
+  /// Enhance collective reflection with additional details
+  /// POST /api/reflections/collective/enhance
+  Future<String> enhanceCollectiveReflection({
+    required String currentContent,
+    required String additionalDetails,
+  }) async {
+    // Use Firebase Callable Function
+    try {
+      final callable = _functions.httpsCallable(
+        'enhanceCollectiveReflection',
+        options: HttpsCallableOptions(
+          timeout: const Duration(seconds: 120), // 2 minutes for enhancement
+        ),
+      );
+      final result = await callable.call({
+        'currentContent': currentContent,
+        'additionalDetails': additionalDetails,
+      });
+      
+      Logger.info('Enhance collective reflection function returned: ${result.data}');
+      
+      final data = result.data as Map<String, dynamic>?;
+      if (data == null) {
+        throw Exception('Function returned null data');
+      }
+      
+      final enhancedContent = data['enhancedContent'] as String?;
+      if (enhancedContent == null || enhancedContent.isEmpty) {
+        Logger.error('Enhanced content is null or empty', null, null);
+        throw Exception('Enhancement returned empty result. Please try again.');
+      }
+      
+      Logger.info('Enhanced content length: ${enhancedContent.length}');
+      return enhancedContent;
+    } catch (e, stack) {
+      Logger.error('Enhance collective reflection Firebase Function call failed', e, stack);
+      
+      // Provide helpful error message
+      final errorStr = e.toString().toLowerCase();
+      if (errorStr.contains('not-found') || 
+          (errorStr.contains('function') && errorStr.contains('not found'))) {
+        throw Exception(
+          'Firebase Function not deployed.\n\n'
+          'The enhanceCollectiveReflection function needs to be deployed to Firebase.\n\n'
+          'To fix this, run:\n'
+          'firebase deploy --only functions:enhanceCollectiveReflection'
+        );
+      } else if (errorStr.contains('internal')) {
+        throw Exception(
+          'Firebase Function error.\n\n'
+          'The reflection enhancement failed. Please try again or check Firebase Function logs.'
+        );
+      }
+      
+      rethrow;
+    }
+  }
+
   /// Generate collective reflection from multiple reflections
   /// POST /api/reflections/collective
   Future<String> generateCollectiveReflection({

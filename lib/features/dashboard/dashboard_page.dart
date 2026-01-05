@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../auth/auth_provider.dart';
 import '../../shared/widgets/bottom_nav_bar.dart';
 import '../../shared/widgets/gradient_scaffold.dart';
+import '../../shared/widgets/app_bar_with_profile.dart';
 import '../reflections/presentation/voice_note_flow_page.dart';
 import '../reflections/presentation/widgets/document_source_selector.dart';
 import '../reflections/presentation/reflection_from_document_page.dart';
@@ -12,8 +14,6 @@ import '../reflections/presentation/reflection_edit_page.dart';
 import '../../services/api_service.dart';
 import '../../core/logger.dart';
 import '../../common/utils/text_validator.dart';
-import '../collective_reflection/data/collective_reflection_repository.dart';
-import '../collective_reflection/data/collective_reflection.dart';
 import '../../core/design_system.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
@@ -30,9 +30,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   bool _hasText = false;
   bool _isFocused = false;
   String? _lastInputText; // Track the last input to validate response
-  
-  List<CollectiveReflection> _recentCollectiveReflections = [];
-  bool _isLoadingCollectiveReflections = false;
   
   @override
   void initState() {
@@ -52,31 +49,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         });
       }
     });
-  }
-  
-  Future<void> _loadRecentCollectiveReflections() async {
-    if (!mounted) return;
-    setState(() {
-      _isLoadingCollectiveReflections = true;
-    });
-    
-    try {
-      final repo = ref.read(collectiveReflectionRepositoryProvider);
-      final allReflections = await repo.list();
-      if (mounted) {
-        setState(() {
-          _recentCollectiveReflections = allReflections.take(3).toList(); // Show up to 3 most recent
-          _isLoadingCollectiveReflections = false;
-        });
-      }
-    } catch (e, stack) {
-      Logger.error('Failed to load recent collective reflections', e, stack);
-      if (mounted) {
-        setState(() {
-          _isLoadingCollectiveReflections = false;
-        });
-      }
-    }
   }
   
   @override
@@ -494,13 +466,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final user = ref.watch(currentUserProvider);
     final profileAsync = ref.watch(currentProfileProvider);
     
-    // Load recent collective reflections on first build
-    if (!_isLoadingCollectiveReflections && _recentCollectiveReflections.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _loadRecentCollectiveReflections();
-      });
-    }
-    
     // Update selected year when profile loads
     ref.listen(currentProfileProvider, (previous, next) {
       next.whenData((profile) {
@@ -511,312 +476,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     });
     
     return GradientScaffold(
-      appBar: AppBar(
-        elevation: 0,
-        actions: [
-          // Profile menu with avatar
-          profileAsync.when(
-            data: (profile) => PopupMenuButton<String>(
-              offset: const Offset(0, 50),
-              color: Colors.white, // Ensure white background
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                  child: profile?.displayName.isNotEmpty == true
-                    ? Text(
-                        profile!.displayName.split(' ').map((n) => n[0]).take(2).join().toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        ),
-                      )
-                    : Icon(
-                        Icons.person,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      ),
-                ),
-              ),
-              itemBuilder: (context) => [
-                PopupMenuItem<String>(
-                  value: 'profile',
-                  child: DefaultTextStyle(
-                    style: const TextStyle(
-                      color: Color(0xFF0C2F37), // Force dark text color
-                      fontSize: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.person,
-                          color: Color(0xFF0C2F37), // Dark color for visibility
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              profile?.displayName ?? user?.email ?? 'User',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF0C2F37), // Dark color for visibility
-                                fontSize: 16,
-                              ),
-                            ),
-                            if (user?.email != null)
-                              Text(
-                                user!.email!,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF0C2F37), // Dark color for visibility
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const PopupMenuDivider(),
-                PopupMenuItem<String>(
-                  value: 'notifications',
-                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.notifications,
-                        color: Color(0xFF0C2F37), // Dark color for visibility
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Notifications',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF0C2F37), // Dark color for visibility
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'settings',
-                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.settings,
-                        color: Color(0xFF0C2F37), // Dark color for visibility
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Settings',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF0C2F37), // Dark color for visibility
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'export',
-                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.file_download,
-                        color: Color(0xFF0C2F37), // Dark color for visibility
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Export',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF0C2F37), // Dark color for visibility
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(),
-                const PopupMenuItem<String>(
-                  value: 'logout',
-                  child: Row(
-                    children: [
-                      Icon(Icons.logout, color: Colors.red),
-                      SizedBox(width: 12),
-                      Text('Sign Out', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w500)),
-                    ],
-                  ),
-                ),
-              ],
-              onSelected: (value) async {
-                if (value == 'profile') {
-                  context.go('/profile');
-                } else if (value == 'notifications') {
-                  context.go('/notifications');
-                } else if (value == 'settings') {
-                  context.go('/settings');
-                } else if (value == 'export') {
-                  context.go('/export');
-                } else if (value == 'logout') {
-                  final authService = ref.read(authServiceProvider);
-                  await authService.signOut();
-                  if (context.mounted) {
-                    context.go('/login');
-                  }
-                }
-              },
-            ),
-            loading: () => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.person,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-              ),
-            ),
-            error: (_, __) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.person,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: const AppBarWithProfile(),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Recent Collective Reflections Section
-            if (!_isLoadingCollectiveReflections && _recentCollectiveReflections.isNotEmpty) ...[
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Recent Collective Reflections',
-                          style: MetanoiaDesignSystem.titleMedium.copyWith(
-                            color: MetanoiaDesignSystem.textPrimary,
-                            fontWeight: MetanoiaDesignSystem.semiBold,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => context.go('/collective-reflection/saved'),
-                          child: Text(
-                            'View All',
-                            style: TextStyle(color: Colors.blue.shade300),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 120,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _recentCollectiveReflections.length,
-                        itemBuilder: (context, index) {
-                          final cr = _recentCollectiveReflections[index];
-                          return Container(
-                            width: 200,
-                            margin: const EdgeInsets.only(right: 12),
-                            child: Card(
-                              child: InkWell(
-                                onTap: () => context.go('/collective-reflection/saved'),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: Colors.blue.withValues(alpha: 0.2),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                            child: const Icon(
-                                              Icons.people,
-                                              color: Colors.blue,
-                                              size: 20,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              cr.title.length > 20
-                                                  ? '${cr.title.substring(0, 20)}...'
-                                                  : cr.title,
-                                              style: const TextStyle(
-                                                color: Color(0xFFF5F3F0),
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 14,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        cr.dateRange,
-                                        style: TextStyle(
-                                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '${cr.reflectionCount} reflection${cr.reflectionCount == 1 ? '' : 's'}',
-                                        style: TextStyle(
-                                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
-            ],
             // Center search bar vertically with greeting above
             Expanded(
               child: Center(

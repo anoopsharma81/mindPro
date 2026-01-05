@@ -22,29 +22,106 @@ class AuthService {
   /// Current user
   User? get currentUser => _auth.currentUser;
   
+  /// Get user-friendly error message from Firebase auth exception
+  String _getAuthErrorMessage(dynamic error) {
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'invalid-credential':
+          // Firebase intentionally doesn't reveal if email exists or password is wrong
+          // Provide helpful message covering both possibilities
+          return 'The email or password you entered is incorrect.\n\n'
+                 'Please check:\n'
+                 '• Your email address is spelled correctly\n'
+                 '• Your password is correct (check for caps lock)\n'
+                 '• You have an account - if not, please sign up first';
+        case 'wrong-password':
+          return 'The password you entered is incorrect. Please try again or use "Forgot Password" to reset it.';
+        case 'user-not-found':
+          return 'No account found with this email address.\n\n'
+                 'Please check your email or sign up for a new account.';
+        case 'user-disabled':
+          return 'This account has been disabled. Please contact support for assistance.';
+        case 'too-many-requests':
+          return 'Too many failed login attempts. Please wait a few minutes and try again, or reset your password.';
+        case 'invalid-email':
+          return 'The email address you entered is not valid. Please check the format and try again.';
+        case 'operation-not-allowed':
+          return 'Email/password sign-in is not enabled for this app. Please contact support.';
+        case 'network-request-failed':
+          return 'Network error. Please check your internet connection and try again.';
+        case 'weak-password':
+          return 'The password is too weak. Please use a stronger password (at least 6 characters).';
+        case 'email-already-in-use':
+          return 'An account with this email already exists. Please sign in instead, or use "Forgot Password" if you don\'t remember your password.';
+        case 'requires-recent-login':
+          return 'For security, please sign out and sign in again to complete this action.';
+        default:
+          // For unknown errors, provide the message if available, otherwise the code
+          final message = error.message;
+          if (message != null && message.isNotEmpty) {
+            return message;
+          }
+          return 'Sign-in failed. Please check your credentials and try again.';
+      }
+    }
+    // For non-Firebase exceptions, return as-is (already user-friendly)
+    return error.toString();
+  }
+  
   /// Sign in with email and password
   Future<UserCredential> signInWithEmail(String email, String password) async {
     try {
+      // Validate email format before attempting sign-in
+      if (email.trim().isEmpty) {
+        throw Exception('Please enter your email address.');
+      }
+      if (!email.contains('@') || !email.contains('.')) {
+        throw Exception('Please enter a valid email address.');
+      }
+      if (password.isEmpty) {
+        throw Exception('Please enter your password.');
+      }
+      
       return await _auth.signInWithEmailAndPassword(
-        email: email,
+        email: email.trim(),
         password: password,
       );
     } catch (e, stack) {
       Logger.error('Sign in with email failed', e, stack);
-      rethrow;
+      
+      // Provide user-friendly error message
+      final friendlyError = _getAuthErrorMessage(e);
+      throw Exception(friendlyError);
     }
   }
   
   /// Sign up with email and password
   Future<UserCredential> signUpWithEmail(String email, String password) async {
     try {
+      // Validate inputs before attempting sign-up
+      if (email.trim().isEmpty) {
+        throw Exception('Please enter your email address.');
+      }
+      if (!email.contains('@') || !email.contains('.')) {
+        throw Exception('Please enter a valid email address.');
+      }
+      if (password.isEmpty) {
+        throw Exception('Please enter a password.');
+      }
+      if (password.length < 6) {
+        throw Exception('Password must be at least 6 characters long.');
+      }
+      
       return await _auth.createUserWithEmailAndPassword(
-        email: email,
+        email: email.trim(),
         password: password,
       );
     } catch (e, stack) {
       Logger.error('Sign up with email failed', e, stack);
-      rethrow;
+      
+      // Provide user-friendly error message
+      final friendlyError = _getAuthErrorMessage(e);
+      throw Exception(friendlyError);
     }
   }
   
@@ -169,9 +246,31 @@ class AuthService {
   /// Send password reset email
   Future<void> sendPasswordResetEmail(String email) async {
     try {
-      await _auth.sendPasswordResetEmail(email: email);
+      // Validate email format
+      if (email.trim().isEmpty) {
+        throw Exception('Please enter your email address.');
+      }
+      if (!email.contains('@') || !email.contains('.')) {
+        throw Exception('Please enter a valid email address.');
+      }
+      
+      await _auth.sendPasswordResetEmail(email: email.trim());
     } catch (e, stack) {
       Logger.error('Send password reset email failed', e, stack);
+      
+      // Provide user-friendly error message
+      if (e is FirebaseAuthException) {
+        switch (e.code) {
+          case 'user-not-found':
+            throw Exception('No account found with this email address. Please check your email or sign up for a new account.');
+          case 'invalid-email':
+            throw Exception('The email address you entered is not valid. Please check and try again.');
+          case 'too-many-requests':
+            throw Exception('Too many password reset requests. Please wait a few minutes and try again.');
+          default:
+            throw Exception('Failed to send password reset email. Please try again later.');
+        }
+      }
       rethrow;
     }
   }

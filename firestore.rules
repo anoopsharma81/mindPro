@@ -43,16 +43,19 @@ service cloud.firestore {
     }
     
     // Learning Loops - users can only access their own
-    match /learning_loops/{year}/items/{loopId} {
-      // Allow list/query operations if authenticated
-      allow list, get: if request.auth != null;
+    // Structure: learning_loops/{userId}/items/{loopId}
+    match /learning_loops/{userId}/items/{loopId} {
+      // Only allow access if the userId in path matches authenticated user
+      allow list, get: if request.auth != null && request.auth.uid == userId;
       
       // Allow create if the userId matches the authenticated user
       allow create: if request.auth != null
+        && request.auth.uid == userId
         && request.resource.data.userId == request.auth.uid;
       
       // Allow update/delete if the userId matches
       allow update, delete: if request.auth != null 
+        && request.auth.uid == userId
         && resource.data.userId == request.auth.uid;
     }
     

@@ -4,10 +4,13 @@ import 'package:go_router/go_router.dart';
 import '../auth/auth_provider.dart';
 import 'privacy_policy_page.dart';
 import '../../services/notification_service.dart';
+import '../../services/gdpr_disclosure_service.dart';
 import '../../shared/widgets/bottom_nav_bar.dart';
 import '../../shared/widgets/gradient_scaffold.dart';
+import '../../shared/widgets/app_bar_with_profile.dart';
 import '../../core/design_system.dart';
 import 'package:hive/hive.dart';
+import 'package:intl/intl.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -22,11 +25,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _remindersEnabled = false;
   int _reminderDay = 5; // Friday
   TimeOfDay _reminderTime = const TimeOfDay(hour: 18, minute: 0);
+  bool _gdprAcknowledged = false;
+  DateTime? _gdprAcknowledgmentDate;
   
   @override
   void initState() {
     super.initState();
     _loadSettings();
+    _loadGdprStatus();
+  }
+  
+  Future<void> _loadGdprStatus() async {
+    try {
+      final gdprService = GdprDisclosureService();
+      final acknowledged = await gdprService.hasAcknowledged();
+      final timestamp = await gdprService.getAcknowledgmentTimestamp();
+      
+      if (mounted) {
+        setState(() {
+          _gdprAcknowledged = acknowledged;
+          _gdprAcknowledgmentDate = timestamp;
+        });
+      }
+    } catch (e) {
+      // Ignore errors
+    }
   }
   
   Future<void> _loadSettings() async {
@@ -198,13 +221,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final user = ref.watch(currentUserProvider);
     
     return GradientScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: MetanoiaDesignSystem.titleLarge.copyWith(
-            color: MetanoiaDesignSystem.textOnLight,
-          ),
-        ),
+      appBar: AppBarWithProfile(
+        title: 'Settings',
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
@@ -301,6 +319,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     );
                   },
                 ),
+                
+                if (_gdprAcknowledged && _gdprAcknowledgmentDate != null)
+                  ListTile(
+                    leading: Icon(Icons.verified_user, color: MetanoiaDesignSystem.accentTeal),
+                    title: Text(
+                      'GDPR Disclosure',
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        fontWeight: MetanoiaDesignSystem.medium,
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Acknowledged ${DateFormat('MMM d, yyyy').format(_gdprAcknowledgmentDate!)}',
+                      style: MetanoiaDesignSystem.bodySmall.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
+                      ),
+                    ),
+                    enabled: false,
+                  ),
                 
                 SwitchListTile(
                   secondary: Icon(Icons.analytics, color: MetanoiaDesignSystem.textSecondary),

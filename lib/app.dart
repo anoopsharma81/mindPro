@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'router.dart';
 import 'core/design_system.dart';
@@ -7,16 +8,32 @@ class MetanoiaApp extends StatelessWidget {
   const MetanoiaApp({super.key});
   @override
   Widget build(BuildContext context) {
+    // Set system UI overlay style globally for transparent status bar
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+    );
+    
     // Use design system values - update design_system.dart with Figma tokens
     final theme = ThemeData(
       colorSchemeSeed: MetanoiaDesignSystem.primary,
       useMaterial3: true,
       scaffoldBackgroundColor: MetanoiaDesignSystem.background,
       appBarTheme: AppBarTheme(
-        backgroundColor: MetanoiaDesignSystem.surface, // White nav bar
-        foregroundColor: MetanoiaDesignSystem.textOnLight, // Dark text on white
+        backgroundColor: Colors.transparent, // Transparent to match theme gradient
+        foregroundColor: MetanoiaDesignSystem.textPrimary, // Light text on dark background
         elevation: 0,
-        iconTheme: IconThemeData(color: MetanoiaDesignSystem.textOnLight),
+        surfaceTintColor: Colors.transparent, // Remove Material 3 surface tint
+        scrolledUnderElevation: 0,
+        iconTheme: IconThemeData(color: MetanoiaDesignSystem.textPrimary),
+        systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+        ),
       ),
       textTheme: TextTheme(
         displayLarge: MetanoiaDesignSystem.displayLarge.copyWith(

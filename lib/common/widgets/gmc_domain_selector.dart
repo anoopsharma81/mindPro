@@ -201,19 +201,28 @@ class GmcDomainChips extends StatelessWidget {
     if (domains.isEmpty) return const SizedBox.shrink();
     
     return Wrap(
-      spacing: 4,
-      runSpacing: 4,
+      spacing: compact ? 3 : 4,
+      runSpacing: compact ? 3 : 4,
       children: domains.map((num) {
         final domain = GmcDomain.fromNumber(num);
         return Chip(
           label: Text(
             compact ? domain.number.toString() : domain.shortName,
-            style: const TextStyle(fontSize: 12),
+            style: TextStyle(
+              fontSize: compact ? 10 : 12,
+              fontWeight: compact ? FontWeight.w500 : FontWeight.normal,
+            ),
           ),
           backgroundColor: domain.backgroundColor,
-          side: BorderSide(color: domain.borderColor, width: 1),
+          side: BorderSide(color: domain.borderColor, width: compact ? 0.5 : 1),
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           visualDensity: VisualDensity.compact,
+          padding: compact 
+            ? const EdgeInsets.symmetric(horizontal: 4, vertical: 0)
+            : null,
+          labelPadding: compact
+            ? const EdgeInsets.symmetric(horizontal: 2, vertical: 0)
+            : null,
         );
       }).toList(),
     );

@@ -919,6 +919,107 @@ Generate a comprehensive collective reflection that synthesizes these reflection
   });
 
 /**
+ * Enhance collective reflection with additional details or merge another reflection
+ * POST /api/reflections/collective/enhance
+ */
+export const enhanceCollectiveReflection = functions
+  .region('europe-west2')
+  .runWith({
+    timeoutSeconds: 120,
+    memory: '512MB',
+    secrets: ['OPENAI_API_KEY'],
+  })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated');
+    }
+
+    const { currentContent, additionalDetails } = data;
+    
+    if (!currentContent || typeof currentContent !== 'string' || currentContent.trim().length === 0) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'currentContent is required and must not be empty'
+      );
+    }
+    
+    if (!additionalDetails || typeof additionalDetails !== 'string' || additionalDetails.trim().length === 0) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'additionalDetails is required and must not be empty'
+      );
+    }
+    
+    try {
+      functions.logger.info('Enhancing collective reflection', {
+        currentContentLength: currentContent.length,
+        additionalDetailsLength: additionalDetails.length,
+      });
+      
+      const systemPrompt = `You are an expert NHS clinical educator helping doctors enhance their collective reflections.
+
+Your task: Enhance the existing collective reflection by integrating the additional details provided. The enhanced reflection should:
+1. Seamlessly merge the new information with the existing content
+2. Maintain coherence and flow
+3. Identify connections between the existing reflection and the new details
+4. Preserve the doctor's authentic voice
+5. Create a unified narrative that shows professional development
+
+If the additional details include a new reflection to merge, integrate it thoughtfully into the collective reflection, identifying common themes and creating a cohesive narrative.`;
+
+      const userPrompt = `Enhance this collective reflection by integrating the additional details:
+
+EXISTING COLLECTIVE REFLECTION:
+${currentContent}
+
+ADDITIONAL DETAILS TO INTEGRATE:
+${additionalDetails}
+
+Create an enhanced collective reflection that seamlessly merges these elements into a cohesive, professional narrative.`;
+
+      const completion = await getOpenAI().chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        temperature: 0.7,
+        max_tokens: 2000,
+      });
+
+      const enhancedContent = completion.choices[0]?.message?.content;
+      
+      if (!enhancedContent || enhancedContent.trim().length === 0) {
+        functions.logger.error('OpenAI returned empty or null response', {
+          choices: completion.choices?.length || 0,
+          message: completion.choices[0]?.message,
+        });
+        throw new Error('No response from OpenAI or response was empty');
+      }
+      
+      functions.logger.info('Collective reflection enhanced', {
+        tokensUsed: completion.usage?.total_tokens || 0,
+        originalLength: currentContent.length,
+        enhancedLength: enhancedContent.length,
+      });
+      
+      return {
+        enhancedContent: enhancedContent.trim(),
+      };
+    } catch (error: any) {
+      functions.logger.error('Collective reflection enhancement failed', {
+        error: error.message,
+        stack: error.stack,
+      });
+      throw new functions.https.HttpsError(
+        'internal',
+        'Collective reflection enhancement failed',
+        error.message
+      );
+    }
+  });
+
+/**
  * Generate learning loop from clinical text
  * POST /api/learning-loop/generate
  * Matches backend API: expects clinical_text directly

@@ -1,16 +1,21 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
 import '../data/reflection_repository.dart';
 import '../data/reflection.dart';
 import '../../../common/widgets/gmc_domain_selector.dart';
 import '../../../common/widgets/empty_state.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
+import '../../../shared/widgets/app_bar_with_profile.dart';
 import '../../../features/auth/auth_provider.dart';
 import '../../../core/logger.dart';
 import '../../../core/design_system.dart';
+import '../../../common/models/gmc_domain.dart';
 import 'voice_note_flow_page.dart';
 import 'widgets/document_source_selector.dart';
 import 'reflection_from_document_page.dart';
@@ -50,6 +55,187 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
   void initState() { 
     super.initState(); 
     _load();
+  }
+
+  void _viewReflection(Reflection r) {
+    context.go('/reflections/${r.id}');
+  }
+
+  void _editReflection(Reflection r) {
+    context.go('/reflections/${r.id}');
+  }
+
+  Future<void> _deleteReflection(Reflection r) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: MetanoiaDesignSystem.background,
+        title: Row(
+          children: [
+            Icon(Icons.warning, color: MetanoiaDesignSystem.error),
+            SizedBox(width: MetanoiaDesignSystem.spacingSM),
+            Text(
+              'Delete Reflection?',
+              style: MetanoiaDesignSystem.titleLarge.copyWith(
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to delete "${r.title}"?\n\nThis action cannot be undone.',
+          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              'Cancel',
+              style: MetanoiaDesignSystem.labelLarge.copyWith(
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: MetanoiaDesignSystem.error,
+            ),
+            child: Text(
+              'Delete',
+              style: MetanoiaDesignSystem.labelLarge.copyWith(
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      final repo = ref.read(reflectionRepositoryProvider);
+      await repo.remove(r.id);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Reflection deleted'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        _load();
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to delete reflection', e, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _exportReflection(Reflection r) async {
+    try {
+      // Build markdown content
+      final buffer = StringBuffer();
+      buffer.writeln('# ${r.title}');
+      buffer.writeln('');
+      buffer.writeln('**Date:** ${DateFormat('MMM d, yyyy h:mm a').format(r.createdAt)}');
+      buffer.writeln('');
+      
+      // GMC Domains
+      if (r.domains != null && r.domains!.isNotEmpty) {
+        final domainNames = r.domains!.map((d) => GmcDomain.fromNumber(d).name).join(', ');
+        buffer.writeln('**GMC Domains:** $domainNames');
+        buffer.writeln('');
+      }
+      
+      // Tags
+      if (r.tags.isNotEmpty) {
+        buffer.writeln('**Tags:** ${r.tags.join(', ')}');
+        buffer.writeln('');
+      }
+      
+      buffer.writeln('---');
+      buffer.writeln('');
+      
+      // Reflection content
+      if (r.what.isNotEmpty) {
+        buffer.writeln('## What');
+        buffer.writeln('');
+        buffer.writeln(r.what);
+        buffer.writeln('');
+      }
+      
+      if (r.soWhat.isNotEmpty) {
+        buffer.writeln('## So What');
+        buffer.writeln('');
+        buffer.writeln(r.soWhat);
+        buffer.writeln('');
+      }
+      
+      if (r.nowWhat.isNotEmpty) {
+        buffer.writeln('## Now What');
+        buffer.writeln('');
+        buffer.writeln(r.nowWhat);
+        buffer.writeln('');
+      }
+      
+      // Score and rating
+      if (r.score != null) {
+        buffer.writeln('**Quality Score:** ${(r.score! * 100).toStringAsFixed(0)}%');
+        buffer.writeln('');
+      }
+      
+      if (r.rating != null) {
+        buffer.writeln('**Rating:** ${r.ratingDisplay}');
+        buffer.writeln('');
+      }
+      
+      final content = buffer.toString();
+      final bytes = Uint8List.fromList(content.codeUnits);
+      
+      // Create a markdown file
+      final fileName = 'reflection_${DateFormat('yyyy-MM-dd').format(r.createdAt)}_${r.id.substring(0, 8)}.md';
+      
+      // Use share sheet
+      await Share.shareXFiles(
+        [XFile.fromData(
+          bytes,
+          name: fileName,
+          mimeType: 'text/markdown',
+        )],
+        subject: 'Reflection: ${r.title}',
+        text: 'Reflection Export',
+      );
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Reflection exported successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to export reflection', e, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Export failed: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   void _showCreateOptions() {
@@ -206,13 +392,8 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
     });
     
     return GradientScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Reflections',
-          style: MetanoiaDesignSystem.titleLarge.copyWith(
-            color: MetanoiaDesignSystem.textOnLight,
-          ),
-        ),
+      appBar: AppBarWithProfile(
+        title: 'Reflections',
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
@@ -465,6 +646,110 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
                                   ),
                                 ),
                               ],
+                              
+                              // Three-dot menu
+                              SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                              PopupMenuButton<String>(
+                                icon: Icon(
+                                  Icons.more_vert,
+                                  color: MetanoiaDesignSystem.textSecondary,
+                                  size: 20,
+                                ),
+                                onSelected: (value) {
+                                  switch (value) {
+                                    case 'view':
+                                      _viewReflection(r);
+                                      break;
+                                    case 'edit':
+                                      _editReflection(r);
+                                      break;
+                                    case 'delete':
+                                      _deleteReflection(r);
+                                      break;
+                                    case 'export':
+                                      _exportReflection(r);
+                                      break;
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                  PopupMenuItem(
+                                    value: 'view',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.visibility,
+                                          size: 20,
+                                          color: MetanoiaDesignSystem.textOnLight,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                        Text(
+                                          'View',
+                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                            color: MetanoiaDesignSystem.textOnLight,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.edit,
+                                          size: 20,
+                                          color: MetanoiaDesignSystem.textOnLight,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                        Text(
+                                          'Edit',
+                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                            color: MetanoiaDesignSystem.textOnLight,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'export',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.share,
+                                          size: 20,
+                                          color: MetanoiaDesignSystem.textOnLight,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                        Text(
+                                          'Export',
+                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                            color: MetanoiaDesignSystem.textOnLight,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.delete,
+                                          size: 20,
+                                          color: MetanoiaDesignSystem.error,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                        Text(
+                                          'Delete',
+                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                            color: MetanoiaDesignSystem.error,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),

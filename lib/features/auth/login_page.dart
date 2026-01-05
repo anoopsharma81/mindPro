@@ -30,6 +30,134 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
   
+  Future<void> _showForgotPasswordDialog() async {
+    final emailController = TextEditingController(text: _emailController.text);
+    
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: MetanoiaDesignSystem.surfaceDark,
+        title: Text(
+          'Reset Password',
+          style: MetanoiaDesignSystem.titleLarge.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Enter your email address and we\'ll send you a link to reset your password.',
+              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                color: MetanoiaDesignSystem.textSecondary,
+              ),
+            ),
+            SizedBox(height: MetanoiaDesignSystem.spacingMD),
+            TextField(
+              controller: emailController,
+              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Email',
+                labelStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+                  color: MetanoiaDesignSystem.textSecondary,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                  borderSide: BorderSide(color: MetanoiaDesignSystem.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                  borderSide: BorderSide(color: MetanoiaDesignSystem.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                  borderSide: BorderSide(
+                    color: MetanoiaDesignSystem.primary,
+                    width: 2,
+                  ),
+                ),
+              ),
+              keyboardType: TextInputType.emailAddress,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(
+              'Cancel',
+              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                color: MetanoiaDesignSystem.textSecondary,
+              ),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: MetanoiaDesignSystem.accentTeal,
+              foregroundColor: MetanoiaDesignSystem.textOnLight,
+            ),
+            child: Text(
+              'Send Reset Link',
+              style: MetanoiaDesignSystem.labelMedium.copyWith(
+                color: MetanoiaDesignSystem.textOnLight,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    
+    if (result == true && emailController.text.isNotEmpty) {
+      await _sendPasswordReset(emailController.text.trim());
+    }
+  }
+  
+  Future<void> _sendPasswordReset(String email) async {
+    try {
+      final authService = ref.read(authServiceProvider);
+      await authService.sendPasswordResetEmail(email);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Password reset email sent! Please check your inbox.',
+              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                color: MetanoiaDesignSystem.textOnLight,
+              ),
+            ),
+            backgroundColor: MetanoiaDesignSystem.accentTeal,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        String errorMsg = e.toString();
+        if (errorMsg.startsWith('Exception: ')) {
+          errorMsg = errorMsg.substring(11);
+        }
+        errorMsg = errorMsg.replaceAll(RegExp(r'\[firebase_auth/[^\]]+\]\s*'), '');
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              errorMsg.trim(),
+              style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                color: MetanoiaDesignSystem.textOnLight,
+              ),
+            ),
+            backgroundColor: MetanoiaDesignSystem.error,
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    }
+  }
+  
   Future<void> _signIn() async {
     if (!_formKey.currentState!.validate()) return;
     
@@ -49,8 +177,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         context.go('/');
       }
     } catch (e) {
+      // Extract user-friendly error message
+      String errorMsg = e.toString();
+      
+      // Remove "Exception: " prefix if present
+      if (errorMsg.startsWith('Exception: ')) {
+        errorMsg = errorMsg.substring(11);
+      }
+      
+      // Remove Firebase error code prefixes for cleaner display
+      errorMsg = errorMsg.replaceAll(RegExp(r'\[firebase_auth/[^\]]+\]\s*'), '');
+      
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = errorMsg.trim();
       });
     } finally {
       if (mounted) {
@@ -268,7 +407,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         return null;
                       },
                     ),
-                    SizedBox(height: MetanoiaDesignSystem.spacingLG),
+                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                    
+                    // Forgot password link
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _isLoading ? null : _showForgotPasswordDialog,
+                        child: Text(
+                          'Forgot Password?',
+                          style: MetanoiaDesignSystem.bodySmall.copyWith(
+                            color: MetanoiaDesignSystem.accentTeal,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingMD),
                   
                     // Error message
                     if (_errorMessage != null) ...[

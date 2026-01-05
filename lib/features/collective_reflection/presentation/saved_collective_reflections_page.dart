@@ -5,8 +5,10 @@ import 'package:intl/intl.dart';
 import '../data/collective_reflection_repository.dart';
 import '../data/collective_reflection.dart';
 import '../../../core/logger.dart';
+import '../../../core/design_system.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
+import '../../../shared/widgets/app_bar_with_profile.dart';
 
 class SavedCollectiveReflectionsPage extends ConsumerStatefulWidget {
   const SavedCollectiveReflectionsPage({super.key});
@@ -53,17 +55,40 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Collective Reflection'),
-        content: Text('Are you sure you want to delete "${cr.title}"?'),
+        backgroundColor: MetanoiaDesignSystem.background,
+        title: Text(
+          'Delete Collective Reflection',
+          style: MetanoiaDesignSystem.titleLarge.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to delete "${cr.title}"?',
+          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(
+              'Cancel',
+              style: MetanoiaDesignSystem.labelLarge.copyWith(
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
+            style: TextButton.styleFrom(
+              foregroundColor: MetanoiaDesignSystem.error,
+            ),
+            child: Text(
+              'Delete',
+              style: MetanoiaDesignSystem.labelLarge.copyWith(
+                color: MetanoiaDesignSystem.error,
+              ),
+            ),
           ),
         ],
       ),
@@ -98,80 +123,122 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
   }
 
   void _viewCollectiveReflection(CollectiveReflection cr) {
-    showDialog(
+    context.go('/collective-reflection/${cr.id}');
+  }
+
+  Future<void> _renameCollectiveReflection(CollectiveReflection cr) async {
+    final titleController = TextEditingController(text: cr.title);
+    
+    final result = await showDialog<String>(
       context: context,
-      builder: (context) => Dialog(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      cr.title,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Date Range: ${cr.dateRange}',
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontSize: 14,
-                ),
-              ),
-              Text(
-                '${cr.reflectionCount} reflection${cr.reflectionCount == 1 ? '' : 's'}',
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontSize: 14,
-                ),
-              ),
-              const Divider(height: 24),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Text(
-                    cr.content,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      height: 1.6,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        backgroundColor: MetanoiaDesignSystem.background,
+        title: Text(
+          'Rename Collective Reflection',
+          style: MetanoiaDesignSystem.titleLarge.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
           ),
         ),
+        content: TextField(
+          controller: titleController,
+          autofocus: true,
+          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
+          ),
+          decoration: InputDecoration(
+            labelText: 'Title',
+            labelStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+              color: MetanoiaDesignSystem.textSecondary,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+              borderSide: BorderSide(
+                color: MetanoiaDesignSystem.accentTeal,
+                width: 2,
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Cancel',
+              style: MetanoiaDesignSystem.labelLarge.copyWith(
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              final newTitle = titleController.text.trim();
+              if (newTitle.isNotEmpty) {
+                Navigator.of(context).pop(newTitle);
+              }
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: MetanoiaDesignSystem.accentTeal,
+            ),
+            child: Text(
+              'Save',
+              style: MetanoiaDesignSystem.labelLarge.copyWith(
+                color: MetanoiaDesignSystem.accentTeal,
+              ),
+            ),
+          ),
+        ],
       ),
     );
+
+    if (result == null || result.isEmpty) return;
+
+    try {
+      final repo = ref.read(collectiveReflectionRepositoryProvider);
+      await repo.updateTitle(cr.id, result);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Collective reflection renamed'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        _loadCollectiveReflections();
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to rename collective reflection', e, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to rename: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
-      appBar: AppBar(
-        title: const Text('Saved Collective Reflections'),
+      appBar: AppBarWithProfile(
+        title: 'Saved Collective Reflections',
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(
+            Icons.arrow_back,
+            color: MetanoiaDesignSystem.textPrimary,
+          ),
           onPressed: () => context.go('/collective-reflection'),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: Icon(
+              Icons.add,
+              color: MetanoiaDesignSystem.textPrimary,
+            ),
             onPressed: () => context.go('/collective-reflection'),
             tooltip: 'Create New',
           ),
@@ -179,27 +246,41 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _error != null
+              : _error != null
               ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
-                      const SizedBox(height: 16),
+                      Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: MetanoiaDesignSystem.error,
+                      ),
+                      SizedBox(height: MetanoiaDesignSystem.spacingMD),
                       Text(
                         'Error loading collective reflections',
-                        style: TextStyle(color: Colors.red.shade700),
+                        style: MetanoiaDesignSystem.titleMedium.copyWith(
+                          color: MetanoiaDesignSystem.error,
+                        ),
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: MetanoiaDesignSystem.spacingSM),
                       Text(
                         _error!,
-                        style: TextStyle(color: Colors.grey.shade600),
+                        style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                          color: MetanoiaDesignSystem.textSecondary,
+                        ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: MetanoiaDesignSystem.spacingMD),
                       ElevatedButton(
                         onPressed: _loadCollectiveReflections,
-                        child: const Text('Retry'),
+                        style: MetanoiaDesignSystem.primaryButtonStyle,
+                        child: Text(
+                          'Retry',
+                          style: MetanoiaDesignSystem.labelLarge.copyWith(
+                            color: MetanoiaDesignSystem.textPrimary,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -209,24 +290,39 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.inbox_outlined, size: 64, color: Colors.grey.shade400),
-                          const SizedBox(height: 16),
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 64,
+                            color: MetanoiaDesignSystem.textTertiary,
+                          ),
+                          SizedBox(height: MetanoiaDesignSystem.spacingMD),
                           Text(
                             'No saved collective reflections',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  color: Colors.grey.shade600,
-                                ),
+                            style: MetanoiaDesignSystem.titleLarge.copyWith(
+                              color: MetanoiaDesignSystem.textSecondary,
+                            ),
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: MetanoiaDesignSystem.spacingSM),
                           Text(
                             'Create your first collective reflection',
-                            style: TextStyle(color: Colors.grey.shade500),
+                            style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                              color: MetanoiaDesignSystem.textTertiary,
+                            ),
                           ),
-                          const SizedBox(height: 24),
+                          SizedBox(height: MetanoiaDesignSystem.spacingLG),
                           ElevatedButton.icon(
                             onPressed: () => context.go('/collective-reflection'),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Create Collective Reflection'),
+                            style: MetanoiaDesignSystem.primaryButtonStyle,
+                            icon: Icon(
+                              Icons.add,
+                              color: MetanoiaDesignSystem.textPrimary,
+                            ),
+                            label: Text(
+                              'Create Collective Reflection',
+                              style: MetanoiaDesignSystem.labelLarge.copyWith(
+                                color: MetanoiaDesignSystem.textPrimary,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -234,45 +330,46 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
                   : RefreshIndicator(
                       onRefresh: _loadCollectiveReflections,
                       child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
                         itemCount: _collectiveReflections.length,
                         itemBuilder: (context, index) {
                           final cr = _collectiveReflections[index];
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 12),
+                          return Container(
+                            margin: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingSM),
+                            decoration: MetanoiaDesignSystem.translucentCardDecoration,
                             child: ListTile(
-                              contentPadding: const EdgeInsets.all(16),
+                              contentPadding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
                               title: Text(
                                 cr.title,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
+                                style: MetanoiaDesignSystem.titleMedium.copyWith(
+                                  fontWeight: MetanoiaDesignSystem.semiBold,
+                                  color: MetanoiaDesignSystem.textPrimary,
                                 ),
                               ),
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const SizedBox(height: 8),
+                                  SizedBox(height: MetanoiaDesignSystem.spacingSM),
                                   Text(
                                     cr.dateRange,
-                                    style: TextStyle(color: Colors.grey.shade600),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${cr.reflectionCount} reflection${cr.reflectionCount == 1 ? '' : 's'} • ${DateFormat('MMM d, yyyy').format(cr.createdAt)}',
-                                    style: TextStyle(
-                                      color: Colors.grey.shade500,
-                                      fontSize: 12,
+                                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                      color: MetanoiaDesignSystem.textSecondary,
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
+                                  SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                                  Text(
+                                    '${cr.reflectionCount} reflection${cr.reflectionCount == 1 ? '' : 's'} • ${DateFormat('MMM d, yyyy h:mm a').format(cr.createdAt)}',
+                                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                                      color: MetanoiaDesignSystem.textTertiary,
+                                    ),
+                                  ),
+                                  SizedBox(height: MetanoiaDesignSystem.spacingSM),
                                   Text(
                                     cr.content.length > 150
                                         ? '${cr.content.substring(0, 150)}...'
                                         : cr.content,
-                                    style: const TextStyle(
-                                      color: Colors.black87,
-                                      fontSize: 14,
+                                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                      color: MetanoiaDesignSystem.textPrimary,
                                     ),
                                     maxLines: 3,
                                     overflow: TextOverflow.ellipsis,
@@ -280,24 +377,65 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
                                 ],
                               ),
                               trailing: PopupMenuButton(
+                                icon: Icon(
+                                  Icons.more_vert,
+                                  color: MetanoiaDesignSystem.textPrimary,
+                                ),
                                 itemBuilder: (context) => [
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'view',
                                     child: Row(
                                       children: [
-                                        Icon(Icons.visibility, size: 20),
-                                        SizedBox(width: 8),
-                                        Text('View'),
+                                        Icon(
+                                          Icons.visibility,
+                                          size: 20,
+                                          color: MetanoiaDesignSystem.textOnLight,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                        Text(
+                                          'View',
+                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                            color: MetanoiaDesignSystem.textOnLight,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
+                                    value: 'rename',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.edit,
+                                          size: 20,
+                                          color: MetanoiaDesignSystem.textOnLight,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                        Text(
+                                          'Rename',
+                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                            color: MetanoiaDesignSystem.textOnLight,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
                                     value: 'delete',
                                     child: Row(
                                       children: [
-                                        Icon(Icons.delete, size: 20, color: Colors.red),
-                                        SizedBox(width: 8),
-                                        Text('Delete', style: TextStyle(color: Colors.red)),
+                                        Icon(
+                                          Icons.delete,
+                                          size: 20,
+                                          color: MetanoiaDesignSystem.error,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                        Text(
+                                          'Delete',
+                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                            color: MetanoiaDesignSystem.error,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -305,6 +443,8 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
                                 onSelected: (value) {
                                   if (value == 'view') {
                                     _viewCollectiveReflection(cr);
+                                  } else if (value == 'rename') {
+                                    _renameCollectiveReflection(cr);
                                   } else if (value == 'delete') {
                                     _deleteCollectiveReflection(cr);
                                   }

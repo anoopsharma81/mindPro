@@ -4,6 +4,7 @@ class Profile {
   final String displayName;
   final String gmcNumber;
   final String defaultYear;
+  final String? profilePictureUrl;
   final DateTime createdAt;
   final DateTime updatedAt;
   
@@ -12,6 +13,7 @@ class Profile {
     required this.displayName,
     required this.gmcNumber,
     required this.defaultYear,
+    this.profilePictureUrl,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -20,12 +22,14 @@ class Profile {
     String? displayName,
     String? gmcNumber,
     String? defaultYear,
+    String? profilePictureUrl,
     DateTime? updatedAt,
   }) => Profile(
     uid: uid,
     displayName: displayName ?? this.displayName,
     gmcNumber: gmcNumber ?? this.gmcNumber,
     defaultYear: defaultYear ?? this.defaultYear,
+    profilePictureUrl: profilePictureUrl ?? this.profilePictureUrl,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -34,6 +38,7 @@ class Profile {
     'displayName': displayName,
     'gmcNumber': gmcNumber,
     'defaultYear': defaultYear,
+    'profilePictureUrl': profilePictureUrl, // Always include, even if null
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
   };
@@ -43,6 +48,7 @@ class Profile {
     displayName: json['displayName'] as String? ?? '',
     gmcNumber: json['gmcNumber'] as String? ?? '',
     defaultYear: json['defaultYear'] as String? ?? DateTime.now().year.toString(),
+    profilePictureUrl: json['profilePictureUrl'] as String?,
     createdAt: json['createdAt'] != null 
       ? DateTime.parse(json['createdAt'] as String)
       : DateTime.now(),

@@ -8,6 +8,7 @@ import '../../reflections/data/reflection.dart';
 import '../../../common/widgets/empty_state.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
+import '../../../shared/widgets/app_bar_with_profile.dart';
 import '../../../core/design_system.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
@@ -119,13 +120,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Search',
-          style: MetanoiaDesignSystem.titleLarge.copyWith(
-            color: MetanoiaDesignSystem.textOnLight,
-          ),
-        ),
+      appBar: AppBarWithProfile(
+        title: 'Search',
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
