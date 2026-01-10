@@ -24,6 +24,8 @@ Future<void> main() async {
       return;
     }
     
+    // Don't suppress EncodingError - we need to see it to debug
+    
     // For all other errors, log them
     FlutterError.presentError(details);
     Logger.error('Flutter error', details.exception, details.stack);
@@ -41,6 +43,8 @@ Future<void> main() async {
       }
       return true; // Mark as handled
     }
+    
+    // Don't suppress EncodingError - we need to see it to debug
     
     Logger.error('Platform error', error, stack);
     return true;
@@ -61,6 +65,11 @@ Future<void> main() async {
     // Initialize Hive (for backward compatibility during migration)
     await Hive.initFlutter();
     Logger.info('Hive initialized');
+    
+    // Initialize Hive boxes for GDPR disclosure and onboarding
+    await Hive.openBox('gdpr_disclosure');
+    await Hive.openBox('onboarding');
+    Logger.info('GDPR disclosure and onboarding boxes initialized');
   } catch (e, stack) {
     Logger.error('Initialization failed', e, stack);
   }

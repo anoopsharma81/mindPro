@@ -1,46 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/design_system.dart';
 
 class BottomNavBar extends StatelessWidget {
   const BottomNavBar({super.key});
   
   @override
   Widget build(BuildContext context) {
+    final currentLocation = GoRouterState.of(context).matchedLocation;
+    
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, -2),
-          ),
-        ],
+        color: Colors.transparent, // Transparent to match theme gradient
+        boxShadow: MetanoiaDesignSystem.shadowMD,
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingSM),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               _NavButton(
                 icon: Icons.home,
                 label: 'Home',
+                route: '/',
+                currentLocation: currentLocation,
                 onTap: () => context.go('/'),
               ),
               _NavButton(
                 icon: Icons.psychology,
                 label: 'Reflections',
+                route: '/reflections',
+                currentLocation: currentLocation,
                 onTap: () => context.go('/reflections'),
               ),
               _NavButton(
                 icon: Icons.people,
                 label: 'Collective Reflection',
+                route: '/collective-reflection',
+                currentLocation: currentLocation,
                 onTap: () => context.go('/collective-reflection'),
               ),
               _NavButton(
                 icon: Icons.search,
                 label: 'Search',
+                route: '/search',
+                currentLocation: currentLocation,
                 onTap: () => context.go('/search'),
               ),
             ],
@@ -54,35 +59,57 @@ class BottomNavBar extends StatelessWidget {
 class _NavButton extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String route;
+  final String currentLocation;
   final VoidCallback onTap;
   
   const _NavButton({
     required this.icon,
     required this.label,
+    required this.route,
+    required this.currentLocation,
     required this.onTap,
   });
   
+  bool get isActive {
+    if (route == '/') {
+      return currentLocation == '/';
+    }
+    return currentLocation.startsWith(route);
+  }
+  
   @override
   Widget build(BuildContext context) {
+    final isActiveButton = isActive;
+    
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: MetanoiaDesignSystem.spacingMD,
+          vertical: MetanoiaDesignSystem.spacingSM,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
               size: 26,
-              color: const Color(0xFFF5F3F0),
+              color: isActiveButton
+                  ? MetanoiaDesignSystem.primary
+                  : const Color(0xFF6B8E8E), // Darker teal-gray for visibility
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: MetanoiaDesignSystem.spacingXS),
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFFF5F3F0),
+              style: MetanoiaDesignSystem.labelSmall.copyWith(
+                color: isActiveButton
+                    ? MetanoiaDesignSystem.primary
+                    : const Color(0xFF6B8E8E), // Darker teal-gray for visibility
+                fontWeight: isActiveButton
+                    ? MetanoiaDesignSystem.medium
+                    : MetanoiaDesignSystem.regular,
               ),
             ),
           ],

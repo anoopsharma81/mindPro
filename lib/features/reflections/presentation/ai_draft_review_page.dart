@@ -8,6 +8,7 @@ import '../../../common/widgets/phi_warning_dialog.dart';
 import '../data/reflection.dart';
 import '../data/reflection_repository.dart';
 import 'package:uuid/uuid.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 /// Page for reviewing and editing AI-generated reflection draft
 class AiDraftReviewPage extends ConsumerStatefulWidget {
@@ -133,7 +134,7 @@ class _AiDraftReviewPageState extends ConsumerState<AiDraftReviewPage> {
   Widget build(BuildContext context) {
     final confidence = widget.extractionResult.confidence;
     
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Review Metanoia Draft'),
         leading: IconButton(

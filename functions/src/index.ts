@@ -154,6 +154,7 @@ export const selfPlay = apiFunctions.selfPlay;
 export const reinforce = apiFunctions.reinforce;
 export const autoTagCpd = apiFunctions.autoTagCpd;
 export const generateCollectiveReflection = apiFunctions.generateCollectiveReflection;
+export const enhanceCollectiveReflection = apiFunctions.enhanceCollectiveReflection;
 export const generateLearningLoop = apiFunctions.generateLearningLoop;
 
 

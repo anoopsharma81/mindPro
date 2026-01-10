@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/gradient_scaffold.dart';
 
 /// Animated AI processing indicator screen
 class AiProcessingIndicator extends StatefulWidget {
@@ -207,8 +208,7 @@ class AiProcessingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    return GradientScaffold(
       body: SafeArea(
         child: Column(
           children: [

@@ -80,6 +80,8 @@ dependencies:
   
   # Image picker for CPD import (Feature 4)
   image_picker: ^1.1.2
+  cached_network_image: ^3.3.1
+  # image_cropper: ^5.0.1  # Temporarily disabled due to web compatibility issues
   
   # Document picker for AI extraction
   file_picker: ^8.1.2
@@ -106,6 +108,14 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.13.1
+  
+  # Testing dependencies
+  mockito: ^5.4.4
+  build_runner: ^2.4.7
+  fake_cloud_firestore: ^3.0.0
+  integration_test:
+    sdk: flutter
+  # firebase_auth_mocks: ^0.14.2  # Commented out due to version conflicts - use for future auth mocking
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

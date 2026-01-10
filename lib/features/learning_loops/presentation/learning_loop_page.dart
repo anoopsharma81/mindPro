@@ -16,6 +16,7 @@ import 'widgets/prediction_section.dart';
 import 'widgets/feedback_section.dart';
 import 'widgets/bias_section.dart';
 import 'widgets/update_rule_section.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 const _uuid = Uuid();
 
@@ -281,11 +282,11 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => context.pop(),
           ),
         ),
@@ -294,11 +295,11 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
     }
     
     if (_error != null) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => context.pop(),
           ),
         ),
@@ -340,11 +341,11 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
     }
     
     if (_isGenerating) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => context.pop(),
           ),
         ),
@@ -393,11 +394,11 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
     }
     
     if (_loop == null) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => context.pop(),
           ),
         ),
@@ -442,16 +443,16 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
     }
     
     // Display the learning loop
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('Learning Loop'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.info_outline),
+            icon: const Icon(Icons.info_outline, color: Colors.white),
             onPressed: () => _showInfoDialog(),
             tooltip: 'About Learning Loop',
           ),

@@ -1,16 +1,108 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../shared/widgets/gradient_scaffold.dart';
+import 'gdpr_disclosure_page.dart';
+import 'onboarding_providers.dart';
+import '../profile/profile_model.dart';
+import '../auth/auth_provider.dart';
 
-class OnboardingPage extends StatefulWidget {
+class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
   
   @override
-  State<OnboardingPage> createState() => _OnboardingPageState();
+  ConsumerState<OnboardingPage> createState() => _OnboardingPageState();
 }
 
-class _OnboardingPageState extends State<OnboardingPage> {
+class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+  bool _showGdprDisclosure = false;
+  bool _isCheckingGdpr = true;
+  bool _gdprAcknowledged = false;
+  
+  @override
+  void initState() {
+    super.initState();
+    print('[Onboarding] Page initialized, checking GDPR status...');
+    _checkGdprStatus();
+  }
+  
+  /// Check if GDPR disclosure should be shown
+  /// Since we're in onboarding, the user just created an account
+  /// Show GDPR unless it's already been acknowledged
+  Future<void> _checkGdprStatus() async {
+    try {
+      print('[GDPR] Starting GDPR status check...');
+      
+      // Check if GDPR has already been acknowledged
+      final gdprService = ref.read(gdprDisclosureServiceProvider);
+      final hasAcknowledged = await gdprService.hasAcknowledged();
+      print('[GDPR] Has acknowledged: $hasAcknowledged');
+      
+      if (hasAcknowledged) {
+        // Already acknowledged, skip GDPR disclosure
+        print('[GDPR] Already acknowledged, skipping disclosure');
+        setState(() {
+          _showGdprDisclosure = false;
+          _isCheckingGdpr = false;
+        });
+        return;
+      }
+      
+      // Since we're in onboarding, this is a new account
+      // Show GDPR disclosure unless already acknowledged
+      // Try to get profile for logging, but don't wait too long
+      final profileRepo = ref.read(profileRepositoryProvider);
+      Profile? profile;
+      
+      // Try to get profile with a short timeout
+      try {
+        profile = await profileRepo.getProfile().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {
+            print('[GDPR] Profile fetch timed out, proceeding anyway');
+            return null;
+          },
+        );
+      } catch (e) {
+        print('[GDPR] Error fetching profile: $e');
+      }
+      
+      if (profile != null) {
+        final accountAge = DateTime.now().difference(profile.createdAt);
+        final ageInSeconds = accountAge.inSeconds;
+        final ageInMinutes = accountAge.inMinutes;
+        final ageInHours = accountAge.inHours;
+        
+        print('[GDPR] Profile found - Account age: ${ageInSeconds}s (${ageInMinutes}m, ${ageInHours}h)');
+        print('[GDPR] Profile createdAt: ${profile.createdAt}');
+        print('[GDPR] Current time: ${DateTime.now()}');
+      } else {
+        print('[GDPR] Profile not found or not loaded yet');
+      }
+      
+      // Since we're in onboarding and GDPR not acknowledged, show it
+      // Being in onboarding means this is a new account - show GDPR
+      print('[GDPR] Decision: In onboarding + not acknowledged = SHOWING GDPR disclosure');
+      setState(() {
+        _showGdprDisclosure = true;
+        _isCheckingGdpr = false;
+      });
+    } catch (e, stack) {
+      // On error, log it
+      print('[GDPR] Error checking status: $e');
+      print('[GDPR] Stack: $stack');
+      
+      // If there's an error checking, default to showing GDPR
+      // Since we're in onboarding, it's a new account
+      print('[GDPR] Error occurred, defaulting to show GDPR');
+      setState(() {
+        _showGdprDisclosure = true;
+        _isCheckingGdpr = false;
+      });
+    }
+  }
   
   final List<OnboardingStep> _steps = [
     OnboardingStep(
@@ -79,14 +171,82 @@ class _OnboardingPageState extends State<OnboardingPage> {
     }
   }
   
-  void _completeOnboarding() {
-    // TODO: Save that user has completed onboarding
-    context.go('/');
+  Future<void> _completeOnboarding() async {
+    print('[Onboarding] Completing onboarding...');
+    try {
+      // Save onboarding completion
+      final onboardingService = ref.read(onboardingServiceProvider);
+      await onboardingService.markOnboardingComplete();
+      print('[Onboarding] Onboarding marked as complete');
+      
+      if (mounted) {
+        print('[Onboarding] Navigating to dashboard...');
+        context.go('/');
+      } else {
+        print('[Onboarding] Widget not mounted, cannot navigate');
+      }
+    } catch (e, stack) {
+      print('[Onboarding] Error completing onboarding: $e');
+      print('[Onboarding] Stack: $stack');
+      
+      // Even if there's an error, try to navigate
+      if (mounted) {
+        try {
+          context.go('/');
+        } catch (navError) {
+          print('[Onboarding] Navigation error: $navError');
+        }
+      }
+    }
+  }
+  
+  void _onGdprContinue(bool acknowledged) async {
+    setState(() {
+      _gdprAcknowledged = acknowledged;
+      _showGdprDisclosure = false;
+    });
+    
+    // Save GDPR disclosure acknowledgment if user checked the box
+    if (acknowledged) {
+      final gdprService = ref.read(gdprDisclosureServiceProvider);
+      await gdprService.saveAcknowledgment(true);
+    }
+    
+    // Move to first feature tour step
+    if (mounted) {
+      _pageController.jumpToPage(0);
+    }
   }
   
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    print('[Onboarding] Build called - _isCheckingGdpr: $_isCheckingGdpr, _showGdprDisclosure: $_showGdprDisclosure');
+    
+    // Show loading while checking GDPR status
+    if (_isCheckingGdpr) {
+      print('[Onboarding] Showing loading indicator');
+      return GradientScaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    
+    // Show GDPR disclosure first if this is a new account and not acknowledged
+    if (_showGdprDisclosure) {
+      print('[GDPR] ✅ Showing GDPR disclosure page');
+      return GdprDisclosurePage(
+        onContinue: (acknowledged) {
+          print('[GDPR] User continued, acknowledged: $acknowledged');
+          _onGdprContinue(acknowledged);
+        },
+      );
+    }
+    
+    print('[GDPR] ⚠️ Skipping GDPR disclosure, showing feature tour');
+    
+    // Show feature tour steps
+    return GradientScaffold(
       body: SafeArea(
         child: Column(
           children: [

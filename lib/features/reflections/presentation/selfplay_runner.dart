@@ -4,8 +4,11 @@ import '../../../services/api_service.dart';
 import '../../../features/auth/auth_provider.dart';
 import '../../../common/widgets/rating_widget.dart';
 import '../../../core/logger.dart';
+import '../../../core/design_system.dart';
 import '../data/reflection.dart';
 import '../data/reflection_repository.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
+import 'widgets/structured_reflection_display.dart';
 
 /// Self-play runner for AI-powered reflection improvement
 class SelfPlayRunner extends ConsumerStatefulWidget {
@@ -130,60 +133,71 @@ Now what (action): ${widget.reflection.nowWhat}
   
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
-        title: const Text('Metanoia Reflection Improvement'),
+        title: Text(
+          'Metanoia Reflection Improvement',
+          style: MetanoiaDesignSystem.titleMedium.copyWith(
+            color: MetanoiaDesignSystem.textPrimary,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Instructions
-            Card(
-              color: Colors.white,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+            if (!_isComplete)
+              Container(
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+                decoration: MetanoiaDesignSystem.translucentCardDecoration.copyWith(
+                  color: Colors.white.withOpacity(0.15),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.auto_awesome, color: Theme.of(context).colorScheme.primary),
-                        const SizedBox(width: 8),
+                        Icon(Icons.auto_awesome, color: MetanoiaDesignSystem.textPrimary),
+                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
                         Text(
                           'Metanoia Assistant',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Colors.black,
+                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: MetanoiaDesignSystem.textPrimary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
+                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                    Text(
                       'Metanoia will review your reflection and suggest improvements through iterative refinement. This helps enhance clarity, depth, and learning outcomes.',
-                      style: TextStyle(color: Colors.black),
+                      style: MetanoiaDesignSystem.bodySmall.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary.withOpacity(0.9),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
+            SizedBox(height: MetanoiaDesignSystem.spacingLG),
             
             // Iterations selector
             if (!_isComplete) ...[
-              const Text(
+              Text(
                 'Number of iterations',
-                style: TextStyle(
+                style: MetanoiaDesignSystem.bodyMedium.copyWith(
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFFF5F3F0),
+                  color: MetanoiaDesignSystem.textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: MetanoiaDesignSystem.spacingSM),
               Row(
                 children: [
                   Expanded(
@@ -193,6 +207,7 @@ Now what (action): ${widget.reflection.nowWhat}
                       max: 5,
                       divisions: 4,
                       label: '$_iterations iterations',
+                      activeColor: MetanoiaDesignSystem.accentTeal,
                       onChanged: _isRunning ? null : (value) {
                         setState(() {
                           _iterations = value.toInt();
@@ -202,293 +217,170 @@ Now what (action): ${widget.reflection.nowWhat}
                   ),
                   Text(
                     '$_iterations',
-                    style: const TextStyle(color: Color(0xFFF5F3F0)),
+                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                      color: MetanoiaDesignSystem.textPrimary,
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: MetanoiaDesignSystem.spacingXL),
             ],
             
             // Run button
             if (!_isComplete)
-              FilledButton.icon(
-                onPressed: _isRunning ? null : _runSelfPlay,
-                icon: _isRunning
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.psychology),
-                label: Text(_isRunning ? 'Running Metanoia...' : 'Improve with Metanoia'),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _isRunning ? null : _runSelfPlay,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: MetanoiaDesignSystem.accentTeal,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(
+                      vertical: MetanoiaDesignSystem.spacingMD,
+                      horizontal: MetanoiaDesignSystem.spacingLG,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                    ),
+                  ),
+                  icon: _isRunning
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : const Icon(Icons.psychology),
+                  label: Text(
+                    _isRunning ? 'Running Metanoia...' : 'Improve with Metanoia',
+                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
             
             // Error message
             if (_errorMessage != null) ...[
-              const SizedBox(height: 16),
-              Card(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Error',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.error,
-                              ),
+              SizedBox(height: MetanoiaDesignSystem.spacingLG),
+              Container(
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                  border: Border.all(
+                    color: Colors.red.withOpacity(0.3),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.error_outline, color: Colors.red),
+                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                        Expanded(
+                          child: Text(
+                            'Error',
+                            style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red,
                             ),
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.close, color: Colors.black),
-                            onPressed: () {
-                              setState(() {
-                                _errorMessage = null;
-                              });
-                            },
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            tooltip: 'Dismiss',
-                          ),
-                        ],
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.close, color: MetanoiaDesignSystem.textPrimary),
+                          onPressed: () {
+                            setState(() {
+                              _errorMessage = null;
+                            });
+                          },
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          tooltip: 'Dismiss',
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
+                    Text(
+                      _errorMessage!,
+                      style: MetanoiaDesignSystem.bodySmall.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _errorMessage!,
-                        style: const TextStyle(color: Colors.black),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
             
             // Results
             if (_isComplete && _result != null) ...[
-              const SizedBox(height: 16),
-              Card(
-                color: Colors.white,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.check_circle, color: Colors.green[700]),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Metanoia Improvement Complete',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      if (_result!['score'] != null) ...[
-                        Text(
-                          'Quality Score: ${((_result!['score'] as num) * 10).toStringAsFixed(0)}%',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                    ],
+              // BEFORE (Original) Section
+              Container(
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF3A7B87).withOpacity(0.4),
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
                   ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '• BEFORE (original)',
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                    Text(
+                      '''${widget.reflection.what}
+${widget.reflection.soWhat.isNotEmpty ? '\n${widget.reflection.soWhat}' : ''}${widget.reflection.nowWhat.isNotEmpty ? '\n${widget.reflection.nowWhat}' : ''}'''.trim(),
+                      style: MetanoiaDesignSystem.bodySmall.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary.withOpacity(0.95),
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: MetanoiaDesignSystem.spacingLG),
               
-              // Before/After Comparison
-              if (_result!['improved'] != null) ...[
-                // Original Text
-                Card(
-                  color: Colors.white,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.article_outlined, color: Colors.grey[600]),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'BEFORE (Original)',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[100],
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '''${widget.reflection.what}
-
-${widget.reflection.soWhat.isNotEmpty ? 'Analysis: ${widget.reflection.soWhat}\n' : ''}${widget.reflection.nowWhat.isNotEmpty ? 'Action: ${widget.reflection.nowWhat}' : ''}'''.trim(),
-                            style: const TextStyle(color: Colors.black),
-                          ),
-                        ),
-                      ],
-                    ),
+              // AFTER (Metanoia Improved) Section
+              Container(
+                padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2D6A7A).withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
                   ),
                 ),
-                const SizedBox(height: 12),
-                
-                // Improved Text
-                Card(
-                  color: Colors.green[50],
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.auto_awesome, color: Colors.green[700]),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'AFTER (Metanoia Improved)',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        // Parse and display improved text with Learning Points highlighted
-                        Builder(
-                          builder: (context) {
-                            final improvedText = _result!['improved'] as String;
-                            
-                            // Try to extract Learning Points section
-                            // Match "Learning Points:" or "Learning Point:" followed by numbered list OR dash list
-                            // Support both formats: "1. " or "- "
-                            final learningPointsPattern = RegExp(
-                              r'Learning Points?:\s*\n((?:(?:\d+\.\s+|-\s+)[^\n]+\n?)+)',
-                              caseSensitive: false,
-                              multiLine: true,
-                              dotAll: true,
-                            );
-                            
-                            // Also try to match if it's in OUTPUT section
-                            final outputSectionPattern = RegExp(
-                              r'5\.\s*OUTPUT.*?Learning Points?:\s*\n((?:(?:\d+\.\s+|-\s+)[^\n]+\n?)+)',
-                              caseSensitive: false,
-                              multiLine: true,
-                              dotAll: true,
-                            );
-                            
-                            Match? learningPointsMatch = learningPointsPattern.firstMatch(improvedText);
-                            if (learningPointsMatch == null) {
-                              learningPointsMatch = outputSectionPattern.firstMatch(improvedText);
-                            }
-                            
-                            // Extract main content (everything before Learning Points)
-                            String mainContent = improvedText;
-                            String? learningPointsText;
-                            
-                            if (learningPointsMatch != null) {
-                              final matchStart = learningPointsMatch.start;
-                              mainContent = improvedText.substring(0, matchStart).trim();
-                              learningPointsText = learningPointsMatch.group(1)?.trim();
-                              
-                              // Clean up the main content - remove "OUTPUT" section header if it's there
-                              mainContent = mainContent.replaceAll(
-                                RegExp(r'5\.\s*OUTPUT\s*\n', caseSensitive: false),
-                                '',
-                              ).trim();
-                            }
-                            
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Main improved content
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: Colors.green[200]!),
-                                  ),
-                                  child: Text(
-                                    mainContent,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                ),
-                                
-                                // Learning Points section (highlighted)
-                                if (learningPointsText != null) ...[
-                                  const SizedBox(height: 16),
-                                  Container(
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue[50],
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: Colors.blue[200]!),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Icon(Icons.lightbulb_outline, color: Colors.blue[700], size: 20),
-                                            const SizedBox(width: 8),
-                                            const Text(
-                                              'Learning Points',
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16,
-                                                color: Colors.black,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          learningPointsText,
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.black,
-                                            height: 1.5,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            );
-                          },
-                        ),
-                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '• AFTER (Metanoia Improved)',
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
                     ),
-                  ),
+                    SizedBox(height: MetanoiaDesignSystem.spacingLG),
+                    
+                    // Use the reusable structured display widget
+                    StructuredReflectionDisplay(
+                      content: _result!['improved'] as String,
+                    ),
+                  ],
                 ),
-              ],
-              const SizedBox(height: 24),
+              ),
+              SizedBox(height: MetanoiaDesignSystem.spacingXL),
               
               // Rating widget
               RatingWidget(
@@ -499,7 +391,7 @@ ${widget.reflection.soWhat.isNotEmpty ? 'Analysis: ${widget.reflection.soWhat}\n
                   });
                 },
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: MetanoiaDesignSystem.spacingXL),
               
               // Action buttons
               Row(
@@ -507,21 +399,40 @@ ${widget.reflection.soWhat.isNotEmpty ? 'Analysis: ${widget.reflection.soWhat}\n
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
-                        Navigator.of(context).pop(false); // Return without saving
+                        Navigator.of(context).pop(false);
                       },
                       icon: const Icon(Icons.close),
                       label: const Text('Reject Changes'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.grey[700],
+                        foregroundColor: MetanoiaDesignSystem.textPrimary,
+                        side: BorderSide(
+                          color: MetanoiaDesignSystem.textPrimary.withOpacity(0.3),
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          vertical: MetanoiaDesignSystem.spacingMD,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: MetanoiaDesignSystem.spacingMD),
                   Expanded(
-                    child: FilledButton.icon(
+                    child: ElevatedButton.icon(
                       onPressed: _acceptAndSave,
                       icon: const Icon(Icons.check),
                       label: const Text('Accept & Save'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: MetanoiaDesignSystem.accentTeal,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(
+                          vertical: MetanoiaDesignSystem.spacingMD,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                        ),
+                      ),
                     ),
                   ),
                 ],

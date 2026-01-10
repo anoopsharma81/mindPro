@@ -6,6 +6,8 @@ import '../reflections/data/reflection_repository.dart';
 import '../cpd/data/cpd_repository.dart';
 import '../auth/auth_provider.dart';
 import '../../shared/widgets/bottom_nav_bar.dart';
+import '../../shared/widgets/gradient_scaffold.dart';
+import '../../shared/widgets/app_bar_with_profile.dart';
 
 class ExportPage extends ConsumerWidget {
   const ExportPage({super.key});
@@ -24,9 +26,9 @@ class ExportPage extends ConsumerWidget {
       yearConfig: yearConfigAsync.value,
       year: year,
     );
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Export'),
+    return GradientScaffold(
+      appBar: AppBarWithProfile(
+        title: 'Export',
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/'),

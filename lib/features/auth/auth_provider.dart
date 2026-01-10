@@ -1,8 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/auth_service.dart';
+import '../../services/profile_picture_service.dart';
+import '../../services/profile_stats_service.dart';
 import '../profile/profile_model.dart';
 import '../profile/profile_repository.dart';
+import '../profile/achievements.dart';
+import '../../features/reflections/data/reflection_repository.dart';
 
 /// Auth service provider
 final authServiceProvider = Provider<AuthService>((ref) => AuthService());
@@ -72,6 +76,37 @@ final availableYearsProvider = FutureProvider<List<String>>((ref) async {
   }
   
   return years..sort((a, b) => b.compareTo(a));
+});
+
+/// Profile picture service provider
+final profilePictureServiceProvider = Provider<ProfilePictureService>((ref) {
+  final authService = ref.watch(authServiceProvider);
+  return ProfilePictureService(authService);
+});
+
+/// Profile stats service provider
+final profileStatsServiceProvider = Provider<ProfileStatsService>((ref) {
+  final profileRepo = ref.watch(profileRepositoryProvider);
+  return ProfileStatsService(
+    profileRepo,
+    (year) => ReflectionRepository(year: year),
+  );
+});
+
+/// Profile statistics provider
+final profileStatsProvider = FutureProvider<ProfileStats>((ref) async {
+  final statsService = ref.watch(profileStatsServiceProvider);
+  return await statsService.calculateStats();
+});
+
+/// Achievements provider
+final achievementsProvider = Provider<List<Achievement>>((ref) {
+  final statsAsync = ref.watch(profileStatsProvider);
+  return statsAsync.when(
+    data: (stats) => AchievementSystem.calculateAchievements(stats),
+    loading: () => [],
+    error: (_, __) => [],
+  );
 });
 
 

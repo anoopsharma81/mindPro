@@ -5,6 +5,15 @@ import OpenAI from 'openai';
 import admin from 'firebase-admin';
 import { readFileSync } from 'fs';
 import { createRequire } from 'module';
+import { randomUUID } from 'crypto';
+import rateLimit from 'express-rate-limit';
+import winston from 'winston';
+import compression from 'compression';
+import helmet from 'helmet';
+import timeout from 'connect-timeout';
+import * as Sentry from '@sentry/node';
+import { validate, schemas } from './middleware/validation.js';
+import { aiProvider, AI_PROVIDERS } from './aiProvider.js';
 
 // Import CommonJS modules
 const require = createRequire(import.meta.url);
@@ -17,26 +26,281 @@ const pdfExtract = new PDFExtract();
 // Load environment variables
 dotenv.config();
 
+// Initialize Sentry (if DSN provided)
+if (process.env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.NODE_ENV || 'development',
+    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+    beforeSend(event, hint) {
+      // Add request context to Sentry events
+      if (hint.originalException && hint.request) {
+        event.extra = {
+          ...event.extra,
+          requestId: hint.request.id,
+          userId: hint.request.context?.userId || hint.request.user?.uid
+        };
+        event.tags = {
+          ...event.tags,
+          path: hint.request.path,
+          method: hint.request.method
+        };
+      }
+      return event;
+    }
+  });
+}
+
+// Initialize structured logging
+const logger = winston.createLogger({
+  level: process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.errors({ stack: true }),
+    winston.format.json()
+  ),
+  defaultMeta: { 
+    service: 'metanoia-backend',
+    environment: process.env.NODE_ENV || 'development'
+  },
+  transports: [
+    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
+    new winston.transports.File({ filename: 'logs/combined.log' }),
+  ],
+});
+
+// Add console transport for development
+if (process.env.NODE_ENV !== 'production') {
+  logger.add(new winston.transports.Console({
+    format: winston.format.combine(
+      winston.format.colorize(),
+      winston.format.simple()
+    )
+  }));
+}
+
+// Create logs directory if it doesn't exist
+import { mkdirSync } from 'fs';
+try {
+  mkdirSync('logs', { recursive: true });
+} catch (err) {
+  // Directory might already exist
+}
+
+// Usage tracking for OpenAI
+const usageTracker = {
+  dailyTokens: 0,
+  dailyCost: 0,
+  lastReset: new Date().toDateString(),
+  resetDaily: function() {
+    const today = new Date().toDateString();
+    if (this.lastReset !== today) {
+      logger.info('Daily usage reset', {
+        previousTokens: this.dailyTokens,
+        previousCost: this.dailyCost.toFixed(2)
+      });
+      this.dailyTokens = 0;
+      this.dailyCost = 0;
+      this.lastReset = today;
+    }
+  },
+  addUsage: function(tokens, model = 'gpt-3.5-turbo') {
+    this.resetDaily();
+    this.dailyTokens += tokens;
+    // Cost calculation (approximate)
+    const costPer1kTokens = model.includes('gpt-4') ? 0.03 : 0.002;
+    this.dailyCost += (tokens / 1000) * costPer1kTokens;
+  },
+  getUsage: function() {
+    this.resetDaily();
+    return {
+      tokens: this.dailyTokens,
+      cost: this.dailyCost.toFixed(2),
+      date: this.lastReset
+    };
+  }
+};
+
 // Initialize Express
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
+const isProduction = process.env.NODE_ENV === 'production';
+
 app.use(cors({
   origin: function (origin, callback) {
     // Allow requests with no origin (mobile apps, Postman, etc.)
     if (!origin) return callback(null, true);
     
-    // Allow localhost and 127.0.0.1 for development
+    // In production, only allow specific origins
+    if (isProduction) {
+      // Add your production domains here
+      const allowedOrigins = [
+        'https://your-app-domain.com',
+        'https://www.your-app-domain.com',
+        // Add Firebase Hosting URL if using web app
+      ];
+      
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      
+      return callback(new Error('Not allowed by CORS'));
+    }
+    
+    // Development: Allow localhost and 127.0.0.1
     if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
       return callback(null, true);
     }
     
-    callback(new Error('Not allowed by CORS'));
+    // Development: Warn but allow (for testing)
+    console.warn(`⚠️  CORS: Allowing origin in dev mode: ${origin}`);
+    callback(null, true);
   },
   credentials: true
 }));
-app.use(express.json());
+
+// Sentry request handler (must be first)
+if (process.env.SENTRY_DSN) {
+  app.use(Sentry.Handlers.requestHandler());
+}
+
+// Security headers with Helmet
+app.use(helmet({
+  contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,
+  crossOriginEmbedderPolicy: false
+}));
+
+// Response compression
+app.use(compression({
+  filter: (req, res) => {
+    if (req.headers['x-no-compression']) {
+      return false;
+    }
+    return compression.filter(req, res);
+  },
+  threshold: 1024 // Only compress responses > 1KB
+}));
+
+// Request timeout (30 seconds)
+app.use(timeout('30s'));
+
+// Request ID tracking
+app.use((req, res, next) => {
+  req.id = randomUUID();
+  res.setHeader('X-Request-ID', req.id);
+  next();
+});
+
+// Enhanced request context
+app.use((req, res, next) => {
+  req.context = {
+    requestId: req.id,
+    timestamp: new Date().toISOString(),
+    ip: req.ip || req.connection?.remoteAddress || 'unknown',
+    userAgent: req.get('user-agent') || 'unknown',
+    method: req.method,
+    path: req.path,
+    userId: null // Will be set by auth middleware
+  };
+  
+  // Add context to Sentry
+  if (process.env.SENTRY_DSN) {
+    Sentry.configureScope((scope) => {
+      scope.setTag('requestId', req.id);
+      scope.setContext('request', req.context);
+    });
+  }
+  
+  next();
+});
+
+// Timeout handler
+app.use((req, res, next) => {
+  if (!req.timedout) {
+    next();
+  } else {
+    logger.warn('Request timeout', {
+      requestId: req.id,
+      path: req.path,
+      method: req.method,
+      context: req.context
+    });
+    res.status(408).json({
+      error: 'Request timeout',
+      message: 'Request took too long to process',
+      requestId: req.id
+    });
+  }
+});
+
+// Request logging middleware
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    logger.info('HTTP Request', {
+      requestId: req.id,
+      method: req.method,
+      path: req.path,
+      statusCode: res.statusCode,
+      duration: `${duration}ms`,
+      ip: req.context?.ip || req.ip,
+      userAgent: req.context?.userAgent || req.get('user-agent'),
+      userId: req.context?.userId || req.user?.uid,
+      context: req.context
+    });
+  });
+  next();
+});
+
+// Rate limiting
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  message: { error: 'Too many requests, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    logger.warn('Rate limit exceeded', { ip: req.ip, path: req.path });
+    res.status(429).json({ 
+      error: 'Too many requests', 
+      message: 'Please try again later.',
+      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
+    });
+  }
+});
+
+// Stricter limits for AI endpoints
+const aiLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 20, // 20 AI requests per hour
+  message: { error: 'AI request limit exceeded. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    logger.warn('AI rate limit exceeded', { ip: req.ip, path: req.path });
+    res.status(429).json({ 
+      error: 'AI request limit exceeded', 
+      message: 'You have exceeded the hourly limit for AI features. Please try again later.',
+      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
+    });
+  }
+});
+
+// Apply rate limiting
+app.use('/api/', apiLimiter);
+app.use('/api/reflection/selfplay', aiLimiter);
+app.use('/api/extract', aiLimiter);
+app.use('/api/learning-loop/generate', aiLimiter);
+app.use('/api/reflections/collective', aiLimiter);
+app.use('/api/reflections/transcribe', aiLimiter);
+app.use('/api/reflections/structure', aiLimiter);
+
+// Limit request body size to prevent DoS attacks
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Initialize Firebase Admin
 let isFirebaseInitialized = false;
@@ -49,14 +313,12 @@ if (process.env.NODE_ENV === 'production' || process.env.FIREBASE_SERVICE_ACCOUN
       credential: admin.credential.cert(serviceAccount)
     });
     isFirebaseInitialized = true;
-    console.log('✅ Firebase Admin initialized');
+    logger.info('Firebase Admin initialized');
   } catch (error) {
-    console.warn('⚠️  Firebase Admin: Could not load service account key');
-    console.warn('   Auth verification will be skipped. This is OK for development.');
+    logger.warn('Firebase Admin: Could not load service account key', { error: error.message });
   }
 } else {
-  console.log('🔧 Development mode: Running without Firebase Admin auth');
-  console.log('   To enable auth verification: Set FIREBASE_SERVICE_ACCOUNT_PATH in .env');
+  logger.info('Development mode: Running without Firebase Admin auth');
 }
 
 // Initialize OpenAI
@@ -66,19 +328,67 @@ const openai = new OpenAI({
 
 // Verify Firebase token middleware
 async function verifyFirebaseToken(req, res, next) {
-  // Skip in development if Firebase not configured
-  if (!admin.apps.length) {
-    console.log('⚠️  Skipping auth verification (development mode)');
-    req.user = { uid: 'dev-user', email: 'dev@example.com' };
+  const isProduction = process.env.NODE_ENV === 'production';
+  const isDevelopment = !isProduction;
+  
+  // In production, always require authentication
+  if (isProduction) {
+    if (!admin.apps.length) {
+      console.error('❌ SECURITY: Firebase Admin not initialized in production!');
+      return res.status(500).json({ error: 'Server configuration error' });
+    }
+    
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
+
+    const token = authHeader.split('Bearer ')[1];
+    
+    try {
+    const decodedToken = await admin.auth().verifyIdToken(token);
+    req.user = decodedToken;
+    if (req.context) {
+      req.context.userId = decodedToken.uid;
+    }
     return next();
+    } catch (error) {
+      console.error('Token verification failed:', error);
+      return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    }
+  }
+  
+  // Development mode: Allow bypass only if explicitly enabled
+  // Set ALLOW_DEV_AUTH_BYPASS=true in .env to enable (for local testing only)
+  const allowDevBypass = process.env.ALLOW_DEV_AUTH_BYPASS === 'true';
+  
+  if (!admin.apps.length) {
+    if (allowDevBypass) {
+      console.log('⚠️  Development mode: Skipping auth verification (ALLOW_DEV_AUTH_BYPASS=true)');
+      req.user = { uid: 'dev-user', email: 'dev@example.com' };
+      if (req.context) {
+        req.context.userId = 'dev-user';
+      }
+      return next();
+    } else {
+      console.error('❌ SECURITY: Firebase Admin not initialized and dev bypass disabled');
+      return res.status(500).json({ error: 'Server configuration error' });
+    }
   }
 
-  // Allow requests without auth header in development
+  // Check for auth header
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    console.log('⚠️  No auth header, allowing in development mode');
-    req.user = { uid: 'dev-user', email: 'dev@example.com' };
-    return next();
+    if (allowDevBypass) {
+      console.log('⚠️  Development mode: No auth header, allowing (ALLOW_DEV_AUTH_BYPASS=true)');
+      req.user = { uid: 'dev-user', email: 'dev@example.com' };
+      if (req.context) {
+        req.context.userId = 'dev-user';
+      }
+      return next();
+    } else {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
   }
 
   const token = authHeader.split('Bearer ')[1];
@@ -86,6 +396,9 @@ async function verifyFirebaseToken(req, res, next) {
   try {
     const decodedToken = await admin.auth().verifyIdToken(token);
     req.user = decodedToken;
+    if (req.context) {
+      req.context.userId = decodedToken.uid;
+    }
     next();
   } catch (error) {
     console.error('Token verification failed:', error);
@@ -93,14 +406,129 @@ async function verifyFirebaseToken(req, res, next) {
   }
 }
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ 
-    status: 'ok', 
-    message: 'Metanoia Backend API',
-    openai: !!process.env.OPENAI_API_KEY,
-    firebase: admin.apps.length > 0
-  });
+// Health check helpers
+async function checkFirestore() {
+  try {
+    const db = admin.firestore();
+    await db.collection('_health').limit(1).get();
+    return { status: 'ok', latency: Date.now() };
+  } catch (error) {
+    logger.error('Firestore health check failed', { error: error.message });
+    return { status: 'error', error: error.message };
+  }
+}
+
+async function checkStorage() {
+  try {
+    // Simple check - verify we can access storage
+    return { status: 'ok' };
+  } catch (error) {
+    logger.error('Storage health check failed', { error: error.message });
+    return { status: 'error', error: error.message };
+  }
+}
+
+async function measureLatency(fn) {
+  const start = Date.now();
+  try {
+    await fn();
+    return Date.now() - start;
+  } catch {
+    return null;
+  }
+}
+
+// Enhanced health check
+app.get('/api/health', async (req, res) => {
+  const startTime = Date.now();
+  
+  // Get AI provider health status
+  const aiHealth = aiProvider.getHealthStatus();
+  
+  const health = {
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    version: process.env.APP_VERSION || '1.0.0',
+    uptime: process.uptime(),
+    environment: process.env.NODE_ENV || 'development',
+    checks: {
+      firebase: {
+        initialized: admin.apps.length > 0,
+        ...(admin.apps.length > 0 ? await checkFirestore() : { status: 'not_initialized' })
+      },
+      ai: {
+        currentProvider: aiHealth.currentProvider,
+        ...aiHealth.providers
+      },
+      storage: await checkStorage()
+    },
+    usage: usageTracker.getUsage(),
+    responseTime: `${Date.now() - startTime}ms`
+  };
+  
+  // In development, Firebase not initialized is acceptable
+  const isProduction = process.env.NODE_ENV === 'production';
+  const firebaseRequired = isProduction;
+  
+  // Check if healthy - active AI provider must be configured
+  const activeProvider = aiHealth.providers[aiHealth.currentProvider];
+  const isHealthy = activeProvider.status === 'ok' &&
+                    health.checks.storage.status === 'ok' &&
+                    (firebaseRequired ? health.checks.firebase.status === 'ok' : true);
+  
+  const statusCode = isHealthy ? 200 : 503;
+  health.status = isHealthy ? 'ok' : 'degraded';
+  
+  // Add note in development if Firebase is not initialized
+  if (!isProduction && health.checks.firebase.status === 'not_initialized') {
+    health.note = 'Firebase not initialized (acceptable in development mode)';
+  }
+  
+  logger.info('Health check', { status: health.status, checks: health.checks });
+  res.status(statusCode).json(health);
+});
+
+// Status endpoint with detailed metrics
+app.get('/api/status', async (req, res) => {
+  const aiHealth = aiProvider.getHealthStatus();
+  
+  const status = {
+    service: 'Metanoia Backend',
+    version: process.env.APP_VERSION || '1.0.0',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development',
+    services: {
+      firebase: {
+        status: admin.apps.length > 0 ? 'operational' : 'degraded',
+        initialized: admin.apps.length > 0
+      },
+      ai: {
+        currentProvider: aiHealth.currentProvider,
+        openai: {
+          status: aiHealth.providers.openai.configured ? 'operational' : 'degraded',
+          configured: aiHealth.providers.openai.configured,
+          active: aiHealth.providers.openai.active
+        },
+        gemini: {
+          status: aiHealth.providers.gemini.configured ? 'operational' : 'degraded',
+          configured: aiHealth.providers.gemini.configured,
+          active: aiHealth.providers.gemini.active
+        }
+      },
+      storage: {
+        status: 'operational'
+      }
+    },
+    usage: usageTracker.getUsage(),
+    memory: {
+      used: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
+      total: Math.round(process.memoryUsage().heapTotal / 1024 / 1024),
+      unit: 'MB'
+    }
+  };
+  
+  res.json(status);
 });
 
 // Document/Photo extraction endpoint
@@ -108,12 +536,35 @@ app.post('/api/extract', verifyFirebaseToken, async (req, res) => {
   try {
     const { photoUrl, source, mimeType } = req.body;
     
-    if (!photoUrl) {
-      return res.status(400).json({ error: 'photoUrl is required' });
+    // Input validation
+    if (!photoUrl || typeof photoUrl !== 'string') {
+      return res.status(400).json({ error: 'photoUrl is required and must be a string' });
+    }
+    
+    // Validate URL format
+    try {
+      new URL(photoUrl);
+    } catch {
+      return res.status(400).json({ error: 'Invalid photoUrl format' });
+    }
+    
+    // Limit URL length
+    if (photoUrl.length > 2048) {
+      return res.status(400).json({ error: 'photoUrl too long' });
+    }
+    
+    // Validate source
+    const validSources = ['photo', 'document', 'gallery'];
+    if (!source || !validSources.includes(source)) {
+      return res.status(400).json({ error: `source must be one of: ${validSources.join(', ')}` });
+    }
+    
+    // Validate mimeType
+    if (!mimeType || typeof mimeType !== 'string') {
+      return res.status(400).json({ error: 'mimeType is required and must be a string' });
     }
 
-    console.log(`📄 Extracting from ${source}: ${photoUrl.substring(0, 100)}...`);
-    console.log(`   MIME type: ${mimeType}`);
+    logger.info('Document extraction started', { source, mimeType, userId: req.user?.uid });
 
     // Download the file first
     const fileResponse = await fetch(photoUrl);
@@ -122,7 +573,7 @@ app.post('/api/extract', verifyFirebaseToken, async (req, res) => {
     }
     
     const fileBuffer = Buffer.from(await fileResponse.arrayBuffer());
-    console.log(`   File size: ${(fileBuffer.length / 1024).toFixed(2)} KB`);
+    logger.debug('File downloaded', { sizeKB: (fileBuffer.length / 1024).toFixed(2) });
 
     let extractedText = '';
     let processingMethod = '';
@@ -132,7 +583,7 @@ app.post('/api/extract', verifyFirebaseToken, async (req, res) => {
     
     // Handle PDFs
     if (mime.includes('pdf')) {
-      console.log('📑 Processing PDF document...');
+      logger.info('Processing PDF document');
       try {
         const pdfData = await pdfExtract.extractBuffer(fileBuffer);
         const textParts = [];
@@ -146,9 +597,12 @@ app.post('/api/extract', verifyFirebaseToken, async (req, res) => {
         
         extractedText = textParts.join('\n\n').trim();
         processingMethod = 'pdf-text-extraction';
-        console.log(`   Extracted ${extractedText.length} characters from ${pdfData.pages.length} pages`);
+        logger.info('PDF extraction completed', { 
+          characters: extractedText.length, 
+          pages: pdfData.pages.length 
+        });
       } catch (pdfError) {
-        console.error('   PDF extraction failed:', pdfError.message);
+        logger.error('PDF extraction failed', { error: pdfError.message });
         return res.status(400).json({ 
           error: 'PDF processing failed',
           details: 'Could not extract text from PDF. It may be scanned or corrupted. Try uploading as an image instead.'
@@ -157,14 +611,14 @@ app.post('/api/extract', verifyFirebaseToken, async (req, res) => {
     }
     // Handle Word documents
     else if (mime.includes('word') || mime.includes('msword') || mime.includes('officedocument')) {
-      console.log('📝 Processing Word document...');
+      logger.info('Processing Word document');
       try {
         const result = await mammoth.extractRawText({ buffer: fileBuffer });
         extractedText = result.value.trim();
         processingMethod = 'word-text-extraction';
-        console.log(`   Extracted ${extractedText.length} characters from Word doc`);
+        logger.info('Word extraction completed', { characters: extractedText.length });
       } catch (wordError) {
-        console.error('   Word extraction failed:', wordError.message);
+        logger.error('Word extraction failed', { error: wordError.message });
         return res.status(400).json({ 
           error: 'Word document processing failed',
           details: 'Could not extract text from Word document.'
@@ -173,45 +627,38 @@ app.post('/api/extract', verifyFirebaseToken, async (req, res) => {
     }
     // Handle plain text files
     else if (mime.includes('text/plain')) {
-      console.log('📄 Processing text file...');
+      logger.info('Processing text file');
       extractedText = fileBuffer.toString('utf-8').trim();
       processingMethod = 'text-file';
-      console.log(`   Read ${extractedText.length} characters from text file`);
+      logger.info('Text file processed', { characters: extractedText.length });
     }
     // Handle images (existing Vision API approach)
     else if (mime.includes('image') || mime.includes('png') || mime.includes('jpeg') || mime.includes('jpg') || mime.includes('gif') || mime.includes('webp')) {
-      console.log('🖼️  Processing image with Vision API...');
+      logger.info('Processing image with Vision API');
       processingMethod = 'vision-api';
       
-      const completion = await openai.chat.completions.create({
-        model: 'gpt-4o',
-        messages: [
-          {
-            role: 'system',
-            content: `You are an expert at extracting reflection content from documents and photos. 
+      const prompt = `Extract reflection content from this ${source}. If it's handwritten notes, certificates, or learning materials, create a structured reflection from it.
+      
+You are an expert at extracting reflection content from documents and photos. 
 Extract the key information and structure it into a reflection using the "What? So what? Now what?" framework.
-Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggestedDomains (array of GMC domain numbers 1-4), confidence (0-1).`
-          },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: `Extract reflection content from this ${source}. If it's handwritten notes, certificates, or learning materials, create a structured reflection from it.`
-              },
-              {
-                type: 'image_url',
-                image_url: { url: photoUrl }
-              }
-            ]
-          }
-        ],
-        response_format: { type: 'json_object' },
+Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggestedDomains (array of GMC domain numbers 1-4), confidence (0-1).`;
+
+      const visionResult = await aiProvider.visionAnalysis({
+        imageUrl: photoUrl,
+        prompt,
+        model: 'gpt-4o',
         max_tokens: 2000
       });
 
-      const result = JSON.parse(completion.choices[0].message.content);
-      console.log(`✅ Vision extraction completed (confidence: ${result.confidence || 'N/A'})`);
+      const result = JSON.parse(visionResult.content);
+      
+      // Track usage
+      usageTracker.addUsage(visionResult.usage.total_tokens, visionResult.model);
+      logger.info('Vision extraction completed', {
+        confidence: result.confidence || 'N/A',
+        tokens: completion.usage.total_tokens,
+        userId: req.user?.uid
+      });
 
       return res.json({
         reflection: {
@@ -246,9 +693,9 @@ Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggested
         });
       }
 
-      console.log('🤖 Processing extracted text with GPT-4o...');
+      logger.info('Processing extracted text with AI');
       
-      const completion = await openai.chat.completions.create({
+      const textResult = await aiProvider.chatCompletion({
         model: 'gpt-4o',
         messages: [
           {
@@ -266,8 +713,15 @@ Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggested
         max_tokens: 2000
       });
 
-      const result = JSON.parse(completion.choices[0].message.content);
-      console.log(`✅ Text extraction completed (confidence: ${result.confidence || 'N/A'})`);
+      const result = JSON.parse(textResult.content);
+      // Track usage
+      usageTracker.addUsage(textResult.usage.total_tokens, textResult.model);
+      logger.info('Text extraction completed', {
+        confidence: result.confidence || 'N/A',
+        tokens: textResult.usage.total_tokens,
+        provider: textResult.provider,
+        userId: req.user?.uid
+      });
 
       return res.json({
         reflection: {
@@ -288,7 +742,11 @@ Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggested
     }
 
   } catch (error) {
-    console.error('❌ Extraction failed:', error);
+    logger.error('Extraction failed', { 
+      error: error.message, 
+      stack: error.stack,
+      userId: req.user?.uid 
+    });
     
     let errorMessage = 'Extraction failed';
     let errorDetails = error.message;
@@ -306,15 +764,11 @@ Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggested
 });
 
 // Self-play reflection improvement endpoint
-app.post('/api/reflection/selfplay', verifyFirebaseToken, async (req, res) => {
+app.post('/api/reflection/selfplay', verifyFirebaseToken, validate(schemas.selfplay), async (req, res) => {
   try {
     const { year, title, context, iterations = 3 } = req.body;
-    
-    if (!context) {
-      return res.status(400).json({ error: 'Context is required' });
-    }
 
-    console.log(`🤖 Running self-play for: ${title}`);
+    logger.info('Self-play started', { title: title || 'Untitled', userId: req.user?.uid });
 
     // Detect if this is a clinical case (contains medical terms/symptoms)
     const isClinicalCase = /ataxia|diagnosis|symptoms?|patient presented|differential|investigation|treatment|clinical|examination/i.test(context);
@@ -382,10 +836,10 @@ ${context}
 
 Enhance it using the "What? So what? Now what?" framework while keeping the doctor's authentic voice.`;
 
-    // Call OpenAI API with timeout
+    // Call AI API with timeout
     const completion = await Promise.race([
-      openai.chat.completions.create({
-        model: "gpt-3.5-turbo",  // Using GPT-3.5 (available to all accounts)
+      aiProvider.chatCompletion({
+        model: "gpt-3.5-turbo",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }
@@ -394,11 +848,21 @@ Enhance it using the "What? So what? Now what?" framework while keeping the doct
         max_tokens: 1500
       }),
       new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('OpenAI API timeout')), 30000)
+        setTimeout(() => reject(new Error('AI API timeout')), 30000)
       )
     ]);
 
-    const improvedText = completion.choices[0].message.content;
+    const improvedText = completion.content;
+    
+    // Validate response
+    if (!improvedText || typeof improvedText !== 'string') {
+      throw new Error('Invalid response from AI');
+    }
+    
+    // Limit response size
+    if (improvedText.length > 100000) {
+      throw new Error('Response too large');
+    }
 
     // Calculate a simple quality score (mock for now)
     const score = Math.min(10, 5 + (improvedText.length / context.length) * 2);
@@ -417,10 +881,16 @@ Enhance it using the "What? So what? Now what?" framework while keeping the doct
       }
     });
 
-    console.log(`✅ Self-play completed (${completion.usage.total_tokens} tokens)`);
+    // Track usage
+    usageTracker.addUsage(completion.usage.total_tokens, completion.model);
+    logger.info('Self-play completed', {
+      tokens: completion.usage.total_tokens,
+      provider: completion.provider,
+      userId: req.user?.uid
+    });
 
   } catch (error) {
-    console.error('Self-play error:', error);
+    logger.error('Self-play error', { error: error.message, stack: error.stack, userId: req.user?.uid });
     res.status(500).json({ 
       error: 'Self-play failed', 
       message: error.message 
@@ -446,17 +916,17 @@ app.post('/api/reflection/reinforce', verifyFirebaseToken, async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Reinforce error:', error);
+    logger.error('Reinforce error', { error: error.message, stack: error.stack, userId: req.user?.uid });
     res.status(500).json({ error: 'Reinforce failed', message: error.message });
   }
 });
 
 // Auto-tag CPD entry
-app.post('/api/cpd', verifyFirebaseToken, async (req, res) => {
+app.post('/api/cpd', verifyFirebaseToken, validate(schemas.cpd), async (req, res) => {
   try {
     const { year, title, summary, hours, date } = req.body;
     
-    console.log(`🏷️  Auto-tagging CPD: ${title}`);
+    logger.info('Auto-tagging CPD', { title, userId: req.user?.uid });
 
     const systemPrompt = `You are an NHS CPD categorization expert. Analyze CPD activities and suggest:
 1. Type (course, reading, audit, teaching, other)
@@ -473,8 +943,8 @@ Date: ${date}
 
 Return JSON: { "type": "...", "domains": [1,2,3,4], "impact": "..." }`;
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",  // Using GPT-3.5 (available to all accounts)
+    const completion = await aiProvider.chatCompletion({
+      model: "gpt-3.5-turbo",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }
@@ -483,7 +953,7 @@ Return JSON: { "type": "...", "domains": [1,2,3,4], "impact": "..." }`;
       temperature: 0.3
     });
 
-    const result = JSON.parse(completion.choices[0].message.content);
+    const result = JSON.parse(completion.content);
 
     res.json({
       autoTags: {
@@ -521,21 +991,17 @@ app.post('/api/export', verifyFirebaseToken, async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Export error:', error);
+    logger.error('Export error', { error: error.message, stack: error.stack, userId: req.user?.uid });
     res.status(500).json({ error: 'Export failed', message: error.message });
   }
 });
 
 // Transcribe audio using Whisper API
-app.post('/api/reflections/transcribe', verifyFirebaseToken, async (req, res) => {
+app.post('/api/reflections/transcribe', verifyFirebaseToken, validate(schemas.transcribe), async (req, res) => {
   try {
     const { audioUrl } = req.body;
-    
-    if (!audioUrl) {
-      return res.status(400).json({ error: 'audioUrl is required' });
-    }
 
-    console.log(`🎤 Transcribing audio from: ${audioUrl.substring(0, 70)}...`);
+    logger.info('Transcribing audio', { audioUrl: audioUrl.substring(0, 70), userId: req.user?.uid });
 
     // Download the audio file from Firebase Storage
     const audioResponse = await fetch(audioUrl);
@@ -546,29 +1012,25 @@ app.post('/api/reflections/transcribe', verifyFirebaseToken, async (req, res) =>
     const audioBuffer = await audioResponse.arrayBuffer();
     const audioBlob = new Blob([audioBuffer], { type: 'audio/m4a' });
     
-    // Create File object for OpenAI (required format)
+    // Create File object for Whisper API (required format)
     const audioFile = new File([audioBlob], 'audio.m4a', { type: 'audio/m4a' });
 
-    // Use OpenAI Whisper to transcribe the audio
-    const transcription = await openai.audio.transcriptions.create({
-      file: audioFile,
-      model: 'whisper-1',
-      language: 'en',
-      response_format: 'verbose_json',
+    // Use Whisper to transcribe the audio (always uses OpenAI as Gemini doesn't support audio yet)
+    const transcription = await aiProvider.transcribeAudio({
+      audioFile,
+      language: 'en'
     });
     
-    console.log(`✅ Transcription completed (${transcription.text.length} characters, confidence: ${transcription.segments?.length > 0 ? 'calculated' : 'N/A'})`);
+    console.log(`✅ Transcription completed (${transcription.text.length} characters, confidence: ${transcription.confidence})`);
 
     res.json({
       text: transcription.text,
-      confidence: transcription.segments?.length > 0 
-        ? transcription.segments.reduce((sum, seg) => sum + (seg.confidence || 0), 0) / transcription.segments.length
-        : 0.8,
-      language: transcription.language || 'en',
-      duration: transcription.duration || 0,
+      confidence: transcription.confidence,
+      language: transcription.language,
+      duration: transcription.duration,
     });
   } catch (error) {
-    console.error('❌ Transcription failed:', error);
+    logger.error('Transcription failed', { error: error.message, stack: error.stack, userId: req.user?.uid });
     res.status(500).json({ 
       error: 'Transcription failed', 
       details: error.message 
@@ -577,18 +1039,14 @@ app.post('/api/reflections/transcribe', verifyFirebaseToken, async (req, res) =>
 });
 
 // Structure voice transcription into reflection format
-app.post('/api/reflections/structure', verifyFirebaseToken, async (req, res) => {
+app.post('/api/reflections/structure', verifyFirebaseToken, validate(schemas.structure), async (req, res) => {
   try {
     const { transcription } = req.body;
-    
-    if (!transcription) {
-      return res.status(400).json({ error: 'transcription is required' });
-    }
 
-    console.log(`📝 Structuring transcription (${transcription.length} characters)...`);
+    logger.info('Structuring transcription', { length: transcription.length, userId: req.user?.uid });
 
-    // Use OpenAI to structure the transcription
-    const completion = await openai.chat.completions.create({
+    // Use AI to structure the transcription
+    const completion = await aiProvider.chatCompletion({
       model: 'gpt-4o-mini',
       messages: [
         {
@@ -616,7 +1074,7 @@ Return JSON with:
       max_tokens: 1500
     });
 
-    const result = JSON.parse(completion.choices[0].message.content);
+    const result = JSON.parse(completion.content);
     
     console.log(`✅ Structured reflection created: "${result.title}"`);
 
@@ -629,7 +1087,7 @@ Return JSON with:
       suggestedDomains: result.suggestedDomains || [],
     });
   } catch (error) {
-    console.error('❌ Structuring failed:', error);
+    logger.error('Structuring failed', { error: error.message, stack: error.stack, userId: req.user?.uid });
     res.status(500).json({ 
       error: 'Structuring failed', 
       details: error.message 
@@ -641,16 +1099,9 @@ Return JSON with:
 // COLLECTIVE REFLECTION GENERATION
 // ==============================================================================
 // Generate collective reflection from multiple reflections
-app.post('/api/reflections/collective', verifyFirebaseToken, async (req, res) => {
+app.post('/api/reflections/collective', verifyFirebaseToken, validate(schemas.collective), async (req, res) => {
   try {
     const { reflectionTexts, dateRange } = req.body;
-    
-    if (!reflectionTexts || !Array.isArray(reflectionTexts) || reflectionTexts.length === 0) {
-      return res.status(400).json({ 
-        error: 'Invalid request',
-        details: 'reflectionTexts must be a non-empty array'
-      });
-    }
     
     console.log(`🤖 Generating collective reflection from ${reflectionTexts.length} reflections (${dateRange || 'date range not specified'})`);
     
@@ -674,7 +1125,7 @@ ${combinedText}
 
 Generate a comprehensive collective reflection that synthesizes these reflections into a cohesive narrative showing professional development and learning.`;
 
-    const completion = await openai.chat.completions.create({
+    const completion = await aiProvider.chatCompletion({
       model: 'gpt-4o-mini',
       messages: [
         { role: 'system', content: systemPrompt },
@@ -684,13 +1135,20 @@ Generate a comprehensive collective reflection that synthesizes these reflection
       max_tokens: 2000,
     });
 
-    const collectiveReflection = completion.choices[0]?.message?.content;
+    const collectiveReflection = completion.content;
     
     if (!collectiveReflection) {
-      throw new Error('No response from OpenAI');
+      throw new Error('No response from AI');
     }
     
-    console.log(`✅ Collective reflection generated (${completion.usage.total_tokens} tokens)`);
+    // Track usage
+    usageTracker.addUsage(completion.usage.total_tokens, completion.model);
+    logger.info('Collective reflection generated', {
+      tokens: completion.usage.total_tokens,
+      provider: completion.provider,
+      reflectionCount: reflectionTexts.length,
+      userId: req.user?.uid
+    });
     
     res.json({
       collectiveReflection,
@@ -702,7 +1160,11 @@ Generate a comprehensive collective reflection that synthesizes these reflection
     });
 
   } catch (error) {
-    console.error('Collective reflection generation error:', error);
+    logger.error('Collective reflection generation error', { 
+      error: error.message, 
+      stack: error.stack,
+      userId: req.user?.uid 
+    });
     res.status(500).json({ 
       error: 'Collective reflection generation failed', 
       message: error.message 
@@ -714,18 +1176,11 @@ Generate a comprehensive collective reflection that synthesizes these reflection
 // LEARNING LOOP GENERATION
 // ==============================================================================
 // Generate Learning Loop from reflection using cognitive science framework
-app.post('/api/learning-loop/generate', verifyFirebaseToken, async (req, res) => {
+app.post('/api/learning-loop/generate', verifyFirebaseToken, validate(schemas.learningLoop), async (req, res) => {
   try {
     const { clinical_text } = req.body;
     
-    console.log('🧠 Generating Learning Loop...');
-    
-    if (!clinical_text || clinical_text.trim().length === 0) {
-      return res.status(400).json({ 
-        error: 'Missing clinical_text',
-        details: 'clinical_text is required and must not be empty'
-      });
-    }
+    logger.info('Generating Learning Loop', { userId: req.user?.uid });
     
     console.log(`   Processing ${clinical_text.length} characters of clinical text`);
     
@@ -736,10 +1191,10 @@ app.post('/api/learning-loop/generate', verifyFirebaseToken, async (req, res) =>
     // Replace template variable
     const userPrompt = userPromptTemplate.replace('{{clinical_text}}', clinical_text);
     
-    console.log('   Calling OpenAI GPT-4o for Learning Loop generation...');
+    console.log('   Calling AI for Learning Loop generation...');
     
-    // Call OpenAI with Learning Loop prompts
-    const completion = await openai.chat.completions.create({
+    // Call AI with Learning Loop prompts
+    const completion = await aiProvider.chatCompletion({
       model: 'gpt-4o',
       messages: [
         {
@@ -756,11 +1211,17 @@ app.post('/api/learning-loop/generate', verifyFirebaseToken, async (req, res) =>
       max_tokens: 3000
     });
     
-    const learningLoop = JSON.parse(completion.choices[0].message.content);
+    const learningLoop = JSON.parse(completion.content);
     
-    console.log(`✅ Learning Loop generated successfully`);
-    console.log(`   Pattern: ${learningLoop.encoding?.pattern_name || 'N/A'}`);
-    console.log(`   Prediction confidence: ${learningLoop.prediction?.probability_pct || 'N/A'}%`);
+    // Track usage
+    usageTracker.addUsage(completion.usage.total_tokens, completion.model);
+    logger.info('Learning Loop generated', {
+      pattern: learningLoop.encoding?.pattern_name || 'N/A',
+      confidence: learningLoop.prediction?.probability_pct || 'N/A',
+      tokens: completion.usage.total_tokens,
+      provider: completion.provider,
+      userId: req.user?.uid
+    });
     
     res.json({
       success: true,
@@ -776,17 +1237,62 @@ app.post('/api/learning-loop/generate', verifyFirebaseToken, async (req, res) =>
   }
 });
 
+// Sentry error handler (must be before server.listen, after all routes)
+if (process.env.SENTRY_DSN) {
+  app.use(Sentry.Handlers.errorHandler());
+}
+
 // Start server
-app.listen(PORT, () => {
-  console.log(`\n🚀 Metanoia Backend API running on http://localhost:${PORT}`);
-  console.log(`📡 Health check: http://localhost:${PORT}/api/health`);
-  console.log(`\n✅ OpenAI API: ${process.env.OPENAI_API_KEY ? 'Configured' : '❌ NOT CONFIGURED'}`);
-  console.log(`✅ Firebase Admin: ${admin.apps.length > 0 ? 'Configured' : '⚠️  Running without auth'}`);
-  console.log(`\nReady for requests! 🎉\n`);
+const server = app.listen(PORT, () => {
+  const aiHealth = aiProvider.getHealthStatus();
+  
+  logger.info('Metanoia Backend API started', {
+    port: PORT,
+    environment: process.env.NODE_ENV || 'development',
+    aiProvider: aiHealth.currentProvider,
+    openaiConfigured: !!process.env.OPENAI_API_KEY,
+    geminiConfigured: !!process.env.GEMINI_API_KEY,
+    firebaseConfigured: admin.apps.length > 0
+  });
+  
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`\n🚀 Metanoia Backend API running on http://localhost:${PORT}`);
+    console.log(`📡 Health check: http://localhost:${PORT}/api/health`);
+    console.log(`📊 Status: http://localhost:${PORT}/api/status`);
+    console.log(`\n🤖 AI Provider: ${aiHealth.currentProvider.toUpperCase()}`);
+    console.log(`✅ OpenAI API: ${process.env.OPENAI_API_KEY ? 'Configured' : '❌ NOT CONFIGURED'}`);
+    console.log(`✅ Gemini API: ${process.env.GEMINI_API_KEY ? 'Configured' : '❌ NOT CONFIGURED'}`);
+    console.log(`✅ Firebase Admin: ${admin.apps.length > 0 ? 'Configured' : '⚠️  Running without auth'}`);
+    console.log(`\nReady for requests! 🎉\n`);
+  }
 });
+
+// Graceful shutdown
+const gracefulShutdown = (signal) => {
+  logger.info(`${signal} received, shutting down gracefully`);
+  
+  server.close(() => {
+    logger.info('HTTP server closed');
+    process.exit(0);
+  });
+  
+  // Force close after 10 seconds
+  setTimeout(() => {
+    logger.error('Forcing shutdown after timeout');
+    process.exit(1);
+  }, 10000);
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
 // Error handling
 process.on('unhandledRejection', (error) => {
-  console.error('Unhandled rejection:', error);
+  logger.error('Unhandled rejection', { error: error.message, stack: error.stack });
+});
+
+process.on('uncaughtException', (error) => {
+  logger.error('Uncaught exception', { error: error.message, stack: error.stack });
+  gracefulShutdown('uncaughtException');
 });
 

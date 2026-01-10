@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../reflections/data/reflection_repository.dart';
-import '../../reflections/data/reflection.dart';
 import '../models/search_result.dart';
 
 class SearchService {

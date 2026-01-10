@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/auth_provider.dart';
 import 'profile_model.dart';
+import '../../shared/widgets/gradient_scaffold.dart';
 
 class YearEditorPage extends ConsumerStatefulWidget {
   final String year;
@@ -101,13 +102,13 @@ class _YearEditorPageState extends ConsumerState<YearEditorPage> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
+      return GradientScaffold(
         appBar: AppBar(title: Text('${widget.year} Configuration')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: Text('${widget.year} Configuration'),
       ),

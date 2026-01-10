@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../auth/auth_provider.dart';
 import '../../shared/widgets/bottom_nav_bar.dart';
+import '../../shared/widgets/gradient_scaffold.dart';
+import '../../shared/widgets/app_bar_with_profile.dart';
 import '../reflections/presentation/voice_note_flow_page.dart';
 import '../reflections/presentation/widgets/document_source_selector.dart';
 import '../reflections/presentation/reflection_from_document_page.dart';
@@ -11,8 +14,7 @@ import '../reflections/presentation/reflection_edit_page.dart';
 import '../../services/api_service.dart';
 import '../../core/logger.dart';
 import '../../common/utils/text_validator.dart';
-import '../collective_reflection/data/collective_reflection_repository.dart';
-import '../collective_reflection/data/collective_reflection.dart';
+import '../../core/design_system.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -28,9 +30,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   bool _hasText = false;
   bool _isFocused = false;
   String? _lastInputText; // Track the last input to validate response
-  
-  List<CollectiveReflection> _recentCollectiveReflections = [];
-  bool _isLoadingCollectiveReflections = false;
   
   @override
   void initState() {
@@ -50,31 +49,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         });
       }
     });
-  }
-  
-  Future<void> _loadRecentCollectiveReflections() async {
-    if (!mounted) return;
-    setState(() {
-      _isLoadingCollectiveReflections = true;
-    });
-    
-    try {
-      final repo = ref.read(collectiveReflectionRepositoryProvider);
-      final allReflections = await repo.list();
-      if (mounted) {
-        setState(() {
-          _recentCollectiveReflections = allReflections.take(3).toList(); // Show up to 3 most recent
-          _isLoadingCollectiveReflections = false;
-        });
-      }
-    } catch (e, stack) {
-      Logger.error('Failed to load recent collective reflections', e, stack);
-      if (mounted) {
-        setState(() {
-          _isLoadingCollectiveReflections = false;
-        });
-      }
-    }
   }
   
   @override
@@ -323,7 +297,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Create Reflection',
+              'How would you like to begin?',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -332,27 +306,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
             const SizedBox(height: 16),
             
-            // Manual entry option
-            _buildOption(
-              context: sheetContext,
-              icon: Icons.edit,
-              title: 'Write Manually',
-              subtitle: 'Type your reflection',
-              color: Colors.blue,
-              onTap: () {
-                Navigator.pop(sheetContext);
-                context.go('/reflections/new');
-              },
-            ),
-            const Divider(color: Color(0xFFF5F3F0), height: 1),
-            
-            // Voice note option
+            // 1. Speak your reflection (Voice input with Web Speech API) - Red/coral color theme
             _buildOption(
               context: sheetContext,
               icon: Icons.mic,
-              title: 'Record Voice Note',
-              subtitle: 'Speak and transcribe',
-              color: Colors.red,
+              title: 'Speak your reflection',
+              subtitle: 'Voice input with Web Speech API',
+              color: const Color(0xFFFF6B6B), // Red/coral color
               onTap: () {
                 Navigator.pop(sheetContext);
                 Navigator.push(
@@ -365,13 +325,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
             const Divider(color: Color(0xFFF5F3F0), height: 1),
             
-            // Document/Photo extraction option
+            // 2. Add a photo (Camera capture or library upload) - Purple color theme
             _buildOption(
               context: sheetContext,
-              icon: Icons.auto_awesome,
-              title: 'Extract from Document',
-              subtitle: 'PDF, Word, Image, or Text',
-              color: Colors.purple,
+              icon: Icons.camera_alt,
+              title: 'Add a photo',
+              subtitle: 'Camera capture or library upload',
+              color: const Color(0xFF9C27B0), // Purple color
               onTap: () {
                 Navigator.pop(sheetContext);
                 DocumentSourceSelector.show(
@@ -397,30 +357,45 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     );
                   },
                   onUploadDocument: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const ReflectionFromDocumentPage(
-                          sourceType: 'document',
-                        ),
-                      ),
-                    );
+                    // Not used for photo option, but required by DocumentSourceSelector
+                    Navigator.pop(context);
                   },
                 );
               },
             ),
             const Divider(color: Color(0xFFF5F3F0), height: 1),
             
-            // Metanoia reflection option
+            // 3. Upload a document (PDF/Word files) - Emerald green color theme
             _buildOption(
               context: sheetContext,
-              icon: Icons.psychology,
-              title: 'Metanoia Reflection',
-              subtitle: 'Structured clinical reflection framework',
-              color: Colors.teal,
+              icon: Icons.description,
+              title: 'Upload a document',
+              subtitle: 'PDF/Word files',
+              color: const Color(0xFF10B981), // Emerald green color
               onTap: () {
                 Navigator.pop(sheetContext);
-                context.go('/metanoia/new');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ReflectionFromDocumentPage(
+                      sourceType: 'document',
+                    ),
+                  ),
+                );
+              },
+            ),
+            const Divider(color: Color(0xFFF5F3F0), height: 1),
+            
+            // 4. Write your thoughts (Text input) - Blue color theme
+            _buildOption(
+              context: sheetContext,
+              icon: Icons.edit,
+              title: 'Write your thoughts',
+              subtitle: 'Text input',
+              color: const Color(0xFF2196F3), // Blue color
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.go('/reflections/new');
               },
             ),
             const SizedBox(height: 8),
@@ -459,17 +434,37 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
   
+  Widget _buildSecondaryActionLink(
+    BuildContext context, {
+    required String text,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            text,
+            style: MetanoiaDesignSystem.bodyMedium.copyWith(
+              color: MetanoiaDesignSystem.textSecondary,
+            ),
+          ),
+          SizedBox(width: MetanoiaDesignSystem.spacingXS),
+          Icon(
+            Icons.arrow_forward,
+            size: 16,
+            color: MetanoiaDesignSystem.textSecondary,
+          ),
+        ],
+      ),
+    );
+  }
+  
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     final profileAsync = ref.watch(currentProfileProvider);
-    
-    // Load recent collective reflections on first build
-    if (!_isLoadingCollectiveReflections && _recentCollectiveReflections.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _loadRecentCollectiveReflections();
-      });
-    }
     
     // Update selected year when profile loads
     ref.listen(currentProfileProvider, (previous, next) {
@@ -480,316 +475,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       });
     });
     
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C2F37),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0C2F37),
-        elevation: 0,
-        actions: [
-          // Profile menu with avatar
-          profileAsync.when(
-            data: (profile) => PopupMenuButton<String>(
-              offset: const Offset(0, 50),
-              color: Colors.white, // Ensure white background
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                  child: profile?.displayName.isNotEmpty == true
-                    ? Text(
-                        profile!.displayName.split(' ').map((n) => n[0]).take(2).join().toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        ),
-                      )
-                    : Icon(
-                        Icons.person,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      ),
-                ),
-              ),
-              itemBuilder: (context) => [
-                PopupMenuItem<String>(
-                  value: 'profile',
-                  child: DefaultTextStyle(
-                    style: const TextStyle(
-                      color: Color(0xFF0C2F37), // Force dark text color
-                      fontSize: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.person,
-                          color: Color(0xFF0C2F37), // Dark color for visibility
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              profile?.displayName ?? user?.email ?? 'User',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF0C2F37), // Dark color for visibility
-                                fontSize: 16,
-                              ),
-                            ),
-                            if (user?.email != null)
-                              Text(
-                                user!.email!,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF0C2F37), // Dark color for visibility
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const PopupMenuDivider(),
-                PopupMenuItem<String>(
-                  value: 'notifications',
-                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.notifications,
-                        color: Color(0xFF0C2F37), // Dark color for visibility
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Notifications',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF0C2F37), // Dark color for visibility
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'settings',
-                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.settings,
-                        color: Color(0xFF0C2F37), // Dark color for visibility
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Settings',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF0C2F37), // Dark color for visibility
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'export',
-                  textStyle: const TextStyle(color: Color(0xFF0C2F37)), // Force dark text
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.file_download,
-                        color: Color(0xFF0C2F37), // Dark color for visibility
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Export',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF0C2F37), // Dark color for visibility
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(),
-                const PopupMenuItem<String>(
-                  value: 'logout',
-                  child: Row(
-                    children: [
-                      Icon(Icons.logout, color: Colors.red),
-                      SizedBox(width: 12),
-                      Text('Sign Out', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w500)),
-                    ],
-                  ),
-                ),
-              ],
-              onSelected: (value) async {
-                if (value == 'profile') {
-                  context.go('/profile');
-                } else if (value == 'notifications') {
-                  context.go('/notifications');
-                } else if (value == 'settings') {
-                  context.go('/settings');
-                } else if (value == 'export') {
-                  context.go('/export');
-                } else if (value == 'logout') {
-                  final authService = ref.read(authServiceProvider);
-                  await authService.signOut();
-                  if (context.mounted) {
-                    context.go('/login');
-                  }
-                }
-              },
-            ),
-            loading: () => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.person,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-              ),
-            ),
-            error: (_, __) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.person,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return GradientScaffold(
+      appBar: const AppBarWithProfile(),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Recent Collective Reflections Section
-            if (!_isLoadingCollectiveReflections && _recentCollectiveReflections.isNotEmpty) ...[
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Recent Collective Reflections',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: const Color(0xFFF5F3F0),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => context.go('/collective-reflection/saved'),
-                          child: Text(
-                            'View All',
-                            style: TextStyle(color: Colors.blue.shade300),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 120,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _recentCollectiveReflections.length,
-                        itemBuilder: (context, index) {
-                          final cr = _recentCollectiveReflections[index];
-                          return Container(
-                            width: 200,
-                            margin: const EdgeInsets.only(right: 12),
-                            child: Card(
-                              color: const Color(0xFF1A3A42),
-                              child: InkWell(
-                                onTap: () => context.go('/collective-reflection/saved'),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: Colors.blue.withValues(alpha: 0.2),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                            child: const Icon(
-                                              Icons.people,
-                                              color: Colors.blue,
-                                              size: 20,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              cr.title.length > 20
-                                                  ? '${cr.title.substring(0, 20)}...'
-                                                  : cr.title,
-                                              style: const TextStyle(
-                                                color: Color(0xFFF5F3F0),
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 14,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        cr.dateRange,
-                                        style: TextStyle(
-                                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '${cr.reflectionCount} reflection${cr.reflectionCount == 1 ? '' : 's'}',
-                                        style: TextStyle(
-                                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
-            ],
             // Center search bar vertically with greeting above
             Expanded(
               child: Center(
@@ -809,113 +501,97 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           }
                           return Text(
                             'Hello, $firstName',
-                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: const Color(0xFFF5F3F0), // Pearl white
-                              fontWeight: FontWeight.w600,
+                            style: MetanoiaDesignSystem.headlineMedium.copyWith(
+                              color: MetanoiaDesignSystem.textPrimary,
+                              fontWeight: MetanoiaDesignSystem.semiBold,
                             ),
                             textAlign: TextAlign.center,
                           );
                         },
-                        loading: () => const CircularProgressIndicator(),
+                        loading: () => CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            MetanoiaDesignSystem.textPrimary,
+                          ),
+                        ),
                         error: (_, __) => Text(
                           'Hello, ${user?.email?.split('@').first ?? "User"}',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: const Color(0xFFF5F3F0), // Pearl white
-                            fontWeight: FontWeight.w600,
+                          style: MetanoiaDesignSystem.headlineMedium.copyWith(
+                            color: MetanoiaDesignSystem.textPrimary,
+                            fontWeight: MetanoiaDesignSystem.semiBold,
                           ),
                           textAlign: TextAlign.center,
                         ),
                       ),
-                      const SizedBox(height: 64),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(
-                            color: _isFocused 
-                                ? const Color(0xFFF5F3F0)
-                                : const Color(0xFFF5F3F0).withValues(alpha: 0.3),
-                            width: _isFocused ? 2 : 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 15,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          focusNode: _searchFocusNode,
-                          enabled: !_isProcessing,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: const Color(0xFFF5F3F0),
-                            letterSpacing: 0.3,
-                          ),
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            hintText: 'Type to create a reflection with Metanoia...',
-                            hintStyle: TextStyle(
-                              color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
-                            ),
-                            filled: false,
-                            prefixIcon: _isProcessing
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: Padding(
-                                      padding: EdgeInsets.all(12),
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          Color(0xFFF5F3F0),
-                                        ),
+                      SizedBox(height: MetanoiaDesignSystem.spacingXXL),
+                      
+                      // "Begin reflection" Card - Primary Action
+                      InkWell(
+                        onTap: () => context.go('/reflections/input-method'),
+                        borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+                        child: Container(
+                          padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+                          decoration: MetanoiaDesignSystem.primaryActionCardDecoration,
+                          child: Row(
+                            children: [
+                              // Circular Add Button
+                              Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: MetanoiaDesignSystem.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.add,
+                                  color: MetanoiaDesignSystem.textPrimary,
+                                  size: 28,
+                                ),
+                              ),
+                              SizedBox(width: MetanoiaDesignSystem.spacingMD),
+                              // Text Content
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Begin reflection',
+                                      style: MetanoiaDesignSystem.titleMedium.copyWith(
+                                        color: MetanoiaDesignSystem.textPrimary,
+                                        fontWeight: MetanoiaDesignSystem.semiBold,
                                       ),
                                     ),
-                                  )
-                                : Icon(
-                                    Icons.psychology,
-                                    color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
-                                    size: 20,
-                                  ),
-                            suffixIcon: _hasText && !_isProcessing
-                                ? IconButton(
-                                    icon: const Icon(
-                                      Icons.arrow_forward,
-                                      color: Color(0xFFF5F3F0),
-                                      size: 20,
+                                    SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                                    Text(
+                                      'Start your thinking journey',
+                                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                        color: MetanoiaDesignSystem.textSecondary,
+                                      ),
                                     ),
-                                    onPressed: () => _createReflectionFromText(_searchController.text),
-                                    tooltip: 'Create reflection',
-                                  )
-                                : !_isProcessing
-                                    ? IconButton(
-                                        icon: Icon(
-                                          Icons.add,
-                                          color: const Color(0xFFF5F3F0).withValues(alpha: 0.6),
-                                          size: 20,
-                                        ),
-                                        onPressed: () => _showCreationOptions(context),
-                                        tooltip: 'More options',
-                                      )
-                                    : null,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 16,
-                            ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          onSubmitted: (value) {
-                            if (value.trim().isNotEmpty && !_isProcessing) {
-                              _createReflectionFromText(value);
-                            }
-                          },
                         ),
+                      ),
+                      
+                      SizedBox(height: MetanoiaDesignSystem.spacingLG),
+                      
+                      // Secondary Action Links
+                      Column(
+                        children: [
+                          _buildSecondaryActionLink(
+                            context,
+                            text: 'View past reflections',
+                            onTap: () => context.go('/reflections'),
+                          ),
+                          SizedBox(height: MetanoiaDesignSystem.spacingMD),
+                          _buildSecondaryActionLink(
+                            context,
+                            text: 'Explore Learning Graph',
+                            onTap: () => context.go('/cognitive-graph'),
+                          ),
+                        ],
                       ),
                     ],
                   ),

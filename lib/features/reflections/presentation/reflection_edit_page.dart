@@ -8,6 +8,7 @@ import '../data/reflection.dart';
 import '../../../common/widgets/gmc_domain_selector.dart';
 import '../../../common/widgets/phi_warning_dialog.dart';
 import '../../../common/widgets/help_tooltip.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 // import '../../../common/widgets/voice_input_field.dart'; // Temporarily disabled until flutter pub get
 import '../../../common/utils/phi_detector.dart';
 import '../../../services/api_service.dart';
@@ -15,6 +16,7 @@ import '../../../core/logger.dart';
 import 'selfplay_runner.dart';
 import 'reflection_templates.dart';
 import 'widgets/audio_player_widget.dart';
+import 'widgets/structured_reflection_display.dart';
 
 /// Provider to hold initial reflection data for new reflections
 class InitialReflectionData {
@@ -82,6 +84,7 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
   bool _hasLoaded = false;
   Timer? _titleGenerationTimer;
   bool _isGeneratingTitle = false;
+  bool _isEditingText = false; // Track if user clicked "Edit reflection" button
   
   Future<void> _load() async {
     if (widget.id != null) {
@@ -580,7 +583,7 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
         ? (_title.text.isNotEmpty && _reflection.text.isNotEmpty)
         : _reflection.text.isNotEmpty;
     
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: Text(isEdit? 'Edit Reflection' : 'New Reflection'),
         leading: IconButton(
@@ -621,7 +624,7 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
               tooltip: 'Learning Loop',
             ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
+            icon: const Icon(Icons.more_vert, color: Colors.white),
             tooltip: 'More options',
             onSelected: (value) {
               switch (value) {
@@ -689,19 +692,22 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
+                  color: const Color(0xFF334155).withOpacity(0.2), // slate-700/20
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFF94A3B8).withOpacity(0.3), // slate-400/30
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.mic, size: 16, color: Colors.blue.shade700),
+                    Icon(Icons.mic, size: 16, color: Colors.white.withOpacity(0.7)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Voice Note • ${_model!.transcriptionMethod ?? "transcribed"}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.blue.shade700,
+                          color: Colors.white.withOpacity(0.7),
                         ),
                       ),
                     ),
@@ -715,21 +721,24 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.grey.shade200,
+                color: const Color(0xFF334155).withOpacity(0.2), // slate-700/20
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: const Color(0xFF94A3B8).withOpacity(0.3), // slate-400/30
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.calendar_today, size: 16, color: Colors.grey.shade700),
+                      Icon(Icons.calendar_today, size: 16, color: Colors.white.withOpacity(0.7)),
                       const SizedBox(width: 8),
                       Text(
                         'Created: ${DateFormat('MMM d, yyyy').format(_model!.createdAt)} at ${DateFormat('h:mm a').format(_model!.createdAt)}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade700,
+                          color: Colors.white.withOpacity(0.7),
                         ),
                       ),
                     ],
@@ -738,13 +747,13 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.update, size: 16, color: Colors.grey.shade700),
+                        Icon(Icons.update, size: 16, color: Colors.white.withOpacity(0.7)),
                         const SizedBox(width: 8),
                         Text(
                           'Updated: ${DateFormat('MMM d, yyyy').format(_model!.updatedAt)} at ${DateFormat('h:mm a').format(_model!.updatedAt)}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: Colors.white.withOpacity(0.7),
                           ),
                         ),
                       ],
@@ -793,17 +802,53 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
               ),
             const SizedBox(height: 12),
           ],
-          TextField(
-            controller: _reflection,
-            decoration: const InputDecoration(
-              labelText: 'Your reflection',
-              border: OutlineInputBorder(),
-              alignLabelWithHint: true,
+          
+          // Your reflection section
+          Text(
+            'Your reflection',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.9),
             ),
-            maxLines: 15,
-            minLines: 10,
           ),
+          const SizedBox(height: 12),
+          
+          // Show structured display if content exists and is saved, and user hasn't clicked edit
+          if (isEdit && _reflection.text.trim().isNotEmpty && !_isEditingText) ...[
+            StructuredReflectionDisplay(
+              content: _reflection.text,
+            ),
+            const SizedBox(height: 12),
+            // Edit button to switch to text field
+            TextButton.icon(
+              onPressed: () {
+                setState(() {
+                  _isEditingText = true; // Show text field
+                });
+              },
+              icon: const Icon(Icons.edit, color: Colors.white70),
+              label: const Text(
+                'Edit reflection',
+                style: TextStyle(color: Colors.white70),
+              ),
+            ),
+          ],
+          
+          // Text field for editing (always shown for new reflections, or when editing, or when user clicked edit button)
+          if (!isEdit || _reflection.text.trim().isEmpty || _isEditingText)
+            TextField(
+              controller: _reflection,
+              decoration: const InputDecoration(
+                labelText: 'Your reflection',
+                border: OutlineInputBorder(),
+                alignLabelWithHint: true,
+              ),
+              maxLines: 15,
+              minLines: 10,
+            ),
           const SizedBox(height: 16),
+          
           GmcDomainSelector(
             selectedDomains: _selectedDomains,
             onChanged: (domains) {

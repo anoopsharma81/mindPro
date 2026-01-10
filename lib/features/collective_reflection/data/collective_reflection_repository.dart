@@ -137,6 +137,108 @@ class CollectiveReflectionRepository {
     return cr;
   }
 
+  /// Update a collective reflection's content
+  Future<void> updateContent(String id, String newContent) async {
+    try {
+      // Update in Firestore
+      final docRef = _firestore.collectiveReflectionsFor().doc(id);
+      await _firestore.updateDocument(docRef, {
+        'content': newContent,
+        'updatedAt': DateTime.now().toIso8601String(),
+      });
+      Logger.info('Collective reflection content updated in Firestore: $id');
+      
+      // Also update in Hive
+      try {
+        final map = await KV.getMap(_key);
+        final j = map[id];
+        if (j != null) {
+          final data = (j as Map).cast<String, dynamic>();
+          data['content'] = newContent;
+          data['updatedAt'] = DateTime.now().toIso8601String();
+          map[id] = data;
+          await KV.setMap(_key, map);
+        }
+      } catch (e, stack) {
+        Logger.error('Failed to update collective reflection content in Hive', e, stack);
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to update collective reflection content in Firestore', e, stack);
+      rethrow;
+    }
+  }
+
+  /// Update a collective reflection's title
+  Future<void> updateTitle(String id, String newTitle) async {
+    try {
+      // Update in Firestore
+      final docRef = _firestore.collectiveReflectionsFor().doc(id);
+      await _firestore.updateDocument(docRef, {
+        'title': newTitle,
+        'updatedAt': DateTime.now().toIso8601String(),
+      });
+      Logger.info('Collective reflection title updated in Firestore: $id');
+      
+      // Also update in Hive
+      try {
+        final map = await KV.getMap(_key);
+        final j = map[id];
+        if (j != null) {
+          final data = (j as Map).cast<String, dynamic>();
+          data['title'] = newTitle;
+          data['updatedAt'] = DateTime.now().toIso8601String();
+          map[id] = data;
+          await KV.setMap(_key, map);
+        }
+      } catch (e, stack) {
+        Logger.error('Failed to update collective reflection title in Hive', e, stack);
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to update collective reflection title in Firestore', e, stack);
+      rethrow;
+    }
+  }
+
+  /// Update a collective reflection's content and reflection IDs
+  Future<void> updateContentAndReflectionIds(
+    String id, 
+    String newContent, 
+    List<String> newReflectionIds,
+    int newReflectionCount,
+  ) async {
+    try {
+      // Update in Firestore
+      final docRef = _firestore.collectiveReflectionsFor().doc(id);
+      await _firestore.updateDocument(docRef, {
+        'content': newContent,
+        'reflectionIds': newReflectionIds,
+        'reflectionCount': newReflectionCount,
+        'updatedAt': DateTime.now().toIso8601String(),
+      });
+      Logger.info('Collective reflection content and reflection IDs updated in Firestore: $id');
+      
+      // Also update in Hive
+      try {
+        final map = await KV.getMap(_key);
+        final j = map[id];
+        if (j != null) {
+          final data = (j as Map).cast<String, dynamic>();
+          data['content'] = newContent;
+          data['reflectionIds'] = newReflectionIds;
+          data['reflectionCount'] = newReflectionCount;
+          data['updatedAt'] = DateTime.now().toIso8601String();
+          map[id] = data;
+          await KV.setMap(_key, map);
+        }
+      } catch (e, stack) {
+        Logger.error('Failed to update collective reflection content and reflection IDs in Hive', e, stack);
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to update collective reflection content and reflection IDs in Firestore', e, stack);
+      rethrow;
+    }
+  }
+
   /// Delete a collective reflection
   Future<void> delete(String id) async {
     try {
@@ -159,5 +261,9 @@ class CollectiveReflectionRepository {
     }
   }
 }
+
+
+
+
 
 

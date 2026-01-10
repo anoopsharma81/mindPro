@@ -23,7 +23,6 @@ class VoiceTranscriptionService {
   bool _isInitialized = false;
   
   // Transcription preferences
-  static const String _preferenceKey = 'transcription_method';
   static const String _defaultMethod = 'local'; // local, whisper, auto
   
   VoiceTranscriptionService(this._apiService);
@@ -236,9 +235,20 @@ class VoiceTranscriptionService {
       Logger.info('Transcribing with Whisper API');
       
       final result = await _apiService.transcribeAudio(audioUrl: audioUrl);
+      Logger.info('Whisper API returned: $result');
+      
+      // Handle both possible response formats
+      String transcriptionText = '';
+      if (result.containsKey('transcription')) {
+        transcriptionText = result['transcription'] as String? ?? '';
+      } else if (result.containsKey('text')) {
+        transcriptionText = result['text'] as String? ?? '';
+      }
+      
+      Logger.info('Extracted transcription text: ${transcriptionText.length} characters');
       
       return TranscriptionResult(
-        text: result['text'] as String? ?? '',
+        text: transcriptionText,
         confidence: (result['confidence'] as num?)?.toDouble() ?? 1.0,
         method: 'whisper',
       );

@@ -1,64 +1,116 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 import 'router.dart';
+import 'core/design_system.dart';
 
 class MetanoiaApp extends StatelessWidget {
   const MetanoiaApp({super.key});
   @override
   Widget build(BuildContext context) {
-    const backgroundColor = Color(0xFF0C2F37);
-    const textColor = Color(0xFFF5F3F0);
+    // Set system UI overlay style globally for transparent status bar
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+    );
     
+    // Use design system values - update design_system.dart with Figma tokens
     final theme = ThemeData(
-      colorSchemeSeed: const Color(0xFF4F46E5),
+      colorSchemeSeed: MetanoiaDesignSystem.primary,
       useMaterial3: true,
-      scaffoldBackgroundColor: backgroundColor,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: backgroundColor,
-        foregroundColor: textColor,
+      scaffoldBackgroundColor: MetanoiaDesignSystem.background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent, // Transparent to match theme gradient
+        foregroundColor: MetanoiaDesignSystem.textPrimary, // Light text on dark background
         elevation: 0,
-      ),
-      textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme).apply(
-        bodyColor: textColor,
-        displayColor: textColor,
-        fontFamilyFallback: ['Noto Sans', 'sans-serif'], // Fallback for missing characters
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        labelStyle: const TextStyle(color: textColor),
-        hintStyle: TextStyle(color: textColor.withOpacity(0.6)),
-        border: OutlineInputBorder(
-          borderSide: BorderSide(color: textColor.withOpacity(0.5)),
+        surfaceTintColor: Colors.transparent, // Remove Material 3 surface tint
+        scrolledUnderElevation: 0,
+        iconTheme: IconThemeData(color: MetanoiaDesignSystem.textPrimary),
+        systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: textColor.withOpacity(0.5)),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderSide: BorderSide(color: textColor),
-        ),
-        iconColor: textColor,
-        prefixIconColor: textColor,
       ),
-      iconTheme: const IconThemeData(color: textColor),
-      cardColor: backgroundColor,
-      dividerColor: textColor.withOpacity(0.2),
+      textTheme: TextTheme(
+        displayLarge: MetanoiaDesignSystem.displayLarge.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        displayMedium: MetanoiaDesignSystem.displayMedium.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        displaySmall: MetanoiaDesignSystem.displaySmall.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        headlineLarge: MetanoiaDesignSystem.headlineLarge.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        headlineMedium: MetanoiaDesignSystem.headlineMedium.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        headlineSmall: MetanoiaDesignSystem.headlineSmall.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        titleLarge: MetanoiaDesignSystem.titleLarge.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        titleMedium: MetanoiaDesignSystem.titleMedium.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        titleSmall: MetanoiaDesignSystem.titleSmall.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        bodyLarge: MetanoiaDesignSystem.bodyLarge.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        bodyMedium: MetanoiaDesignSystem.bodyMedium.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        bodySmall: MetanoiaDesignSystem.bodySmall.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        labelLarge: MetanoiaDesignSystem.labelLarge.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        labelMedium: MetanoiaDesignSystem.labelMedium.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        labelSmall: MetanoiaDesignSystem.labelSmall.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+      ),
+      inputDecorationTheme: MetanoiaDesignSystem.inputDecorationTheme,
+      iconTheme: IconThemeData(color: MetanoiaDesignSystem.textPrimary),
+      cardTheme: MetanoiaDesignSystem.cardTheme,
+      dividerColor: MetanoiaDesignSystem.border,
       listTileTheme: ListTileThemeData(
-        iconColor: textColor,
-        textColor: textColor,
+        iconColor: MetanoiaDesignSystem.textPrimary,
+        textColor: MetanoiaDesignSystem.textPrimary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+        ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: backgroundColor,
-        titleTextStyle: TextStyle(
-          color: textColor,
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
+        backgroundColor: MetanoiaDesignSystem.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
         ),
-        contentTextStyle: TextStyle(color: textColor),
+        titleTextStyle: MetanoiaDesignSystem.titleLarge.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
+        contentTextStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+          color: MetanoiaDesignSystem.textPrimary,
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: Colors.white, // White background for popup menus
-        textStyle: const TextStyle(
-          color: Color(0xFF0C2F37), // Dark text color
-          fontSize: 16,
+        color: MetanoiaDesignSystem.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+        ),
+        textStyle: MetanoiaDesignSystem.bodyMedium.copyWith(
+          color: MetanoiaDesignSystem.textOnLight,
         ),
       ),
     );

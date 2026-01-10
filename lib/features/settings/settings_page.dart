@@ -4,8 +4,13 @@ import 'package:go_router/go_router.dart';
 import '../auth/auth_provider.dart';
 import 'privacy_policy_page.dart';
 import '../../services/notification_service.dart';
+import '../../services/gdpr_disclosure_service.dart';
 import '../../shared/widgets/bottom_nav_bar.dart';
+import '../../shared/widgets/gradient_scaffold.dart';
+import '../../shared/widgets/app_bar_with_profile.dart';
+import '../../core/design_system.dart';
 import 'package:hive/hive.dart';
+import 'package:intl/intl.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -20,11 +25,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _remindersEnabled = false;
   int _reminderDay = 5; // Friday
   TimeOfDay _reminderTime = const TimeOfDay(hour: 18, minute: 0);
+  bool _gdprAcknowledged = false;
+  DateTime? _gdprAcknowledgmentDate;
   
   @override
   void initState() {
     super.initState();
     _loadSettings();
+    _loadGdprStatus();
+  }
+  
+  Future<void> _loadGdprStatus() async {
+    try {
+      final gdprService = GdprDisclosureService();
+      final acknowledged = await gdprService.hasAcknowledged();
+      final timestamp = await gdprService.getAcknowledgmentTimestamp();
+      
+      if (mounted) {
+        setState(() {
+          _gdprAcknowledged = acknowledged;
+          _gdprAcknowledgmentDate = timestamp;
+        });
+      }
+    } catch (e) {
+      // Ignore errors
+    }
   }
   
   Future<void> _loadSettings() async {
@@ -195,320 +220,428 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
+    return GradientScaffold(
+      appBar: AppBarWithProfile(
+        title: 'Settings',
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(
+            Icons.arrow_back,
+            color: Colors.white,
+          ),
           onPressed: () => context.go('/'),
         ),
       ),
       body: ListView(
+        padding: EdgeInsets.all(MetanoiaDesignSystem.spacingMD),
         children: [
           // Account section
-          ListTile(
-            leading: const Icon(Icons.person),
-            title: Text(
-              'Account',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-            subtitle: Text(
-              user?.email ?? 'Not logged in',
-              style: TextStyle(
-                color: const Color(0xFFF5F3F0).withValues(alpha: 0.8),
-                fontSize: 14,
-              ),
-            ),
-          ),
-          const Divider(),
-          
-          // Privacy & Data section
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Privacy & Data',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-          ),
-          
-          ListTile(
-            leading: const Icon(Icons.policy),
-            title: Text(
-              'Privacy Policy',
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const PrivacyPolicyPage(),
-                ),
-              );
-            },
-          ),
-          
-          SwitchListTile(
-            secondary: const Icon(Icons.analytics),
-            title: Text(
-              'Anonymous Analytics',
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-            subtitle: Text(
-              'Help improve Metanoia with usage data',
-              style: TextStyle(
-                color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-              ),
-            ),
-            value: _analyticsEnabled,
-            onChanged: (value) {
-              setState(() => _analyticsEnabled = value);
-              // TODO: Save preference
-            },
-          ),
-          
-          SwitchListTile(
-            secondary: const Icon(Icons.bug_report),
-            title: Text(
-              'Crash Reports',
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-            subtitle: Text(
-              'Send anonymous crash reports',
-              style: TextStyle(
-                color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-              ),
-            ),
-            value: _crashReportsEnabled,
-            onChanged: (value) {
-              setState(() => _crashReportsEnabled = value);
-              // TODO: Save preference and configure Sentry
-            },
-          ),
-          
-          const Divider(),
-          
-          // Reminders section
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Reminders',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-          ),
-          
-          SwitchListTile(
-            secondary: const Icon(Icons.notifications),
-            title: Text(
-              'Weekly Reflection Reminder',
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-            subtitle: _remindersEnabled
-                ? Text(
-                    '${_getDayName(_reminderDay)} at ${_reminderTime.format(context)}',
-                    style: TextStyle(
-                      color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-                    ),
-                  )
-                : Text(
-                    'Never miss a reflection',
-                    style: TextStyle(
-                      color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-                    ),
-                  ),
-            value: _remindersEnabled,
-            onChanged: (value) {
-              setState(() => _remindersEnabled = value);
-              _saveReminderSettings();
-            },
-          ),
-          
-          if (_remindersEnabled) ...[
-            ListTile(
-              leading: const SizedBox(width: 40),
-              title: Text(
-                'Reminder Day',
-                style: TextStyle(
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFFF5F3F0),
-                ),
-              ),
-              trailing: DropdownButton<int>(
-                value: _reminderDay,
-                items: const [
-                  DropdownMenuItem(value: 1, child: Text('Monday')),
-                  DropdownMenuItem(value: 2, child: Text('Tuesday')),
-                  DropdownMenuItem(value: 3, child: Text('Wednesday')),
-                  DropdownMenuItem(value: 4, child: Text('Thursday')),
-                  DropdownMenuItem(value: 5, child: Text('Friday')),
-                  DropdownMenuItem(value: 6, child: Text('Saturday')),
-                  DropdownMenuItem(value: 7, child: Text('Sunday')),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _reminderDay = value);
-                    _saveReminderSettings();
-                  }
-                },
-              ),
-            ),
-            ListTile(
-              leading: const SizedBox(width: 40),
-              title: Text(
-                'Reminder Time',
-                style: TextStyle(
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFFF5F3F0),
-                ),
-              ),
-              trailing: TextButton(
-                onPressed: () async {
-                  final time = await showTimePicker(
-                    context: context,
-                    initialTime: _reminderTime,
-                  );
-                  if (time != null) {
-                    setState(() => _reminderTime = time);
-                    _saveReminderSettings();
-                  }
-                },
-                child: Text(_reminderTime.format(context)),
-              ),
-            ),
-          ],
-          
-          const Divider(),
-          
-          // Data management
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Data Management',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-          ),
-          
-          ListTile(
-            leading: const Icon(Icons.download),
-            title: Text(
-              'Export All Data',
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFFF5F3F0),
-              ),
-            ),
-            subtitle: Text(
-              'Download your complete portfolio',
-              style: TextStyle(
-                color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-              ),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              context.go('/export');
-            },
-          ),
-          
-          ListTile(
-            leading: Icon(
-              Icons.delete_forever,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            title: Text(
-              'Delete All Data',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: Text(
-              'Remove all reflections and CPD entries',
-              style: TextStyle(
-                color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-              ),
-            ),
-            onTap: _deleteAllData,
-          ),
-          
-          const Divider(),
-          
-          // Danger zone
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Danger Zone',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ),
-          
-          ListTile(
-            leading: Icon(
-              Icons.warning,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            title: Text(
-              'Delete Account',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: Text(
-              'Permanently delete your account and all data',
-              style: TextStyle(
-                color: const Color(0xFFF5F3F0).withValues(alpha: 0.7),
-              ),
-            ),
-            onTap: _deleteAccount,
-          ),
-          
-          const SizedBox(height: 24),
-          
-          // App info
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+          Container(
+            decoration: MetanoiaDesignSystem.translucentCardDecoration,
+            padding: EdgeInsets.all(MetanoiaDesignSystem.spacingLG),
+            margin: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingMD),
+            child: Row(
               children: [
-                const Divider(),
-                const SizedBox(height: 16),
-                Text(
-                  'Metanoia v1.0.0',
-                  style: Theme.of(context).textTheme.bodySmall,
+                Container(
+                  padding: EdgeInsets.all(MetanoiaDesignSystem.spacingSM),
+                  decoration: BoxDecoration(
+                    color: MetanoiaDesignSystem.accentTeal.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusMD),
+                  ),
+                  child: Icon(
+                    Icons.person,
+                    color: MetanoiaDesignSystem.accentTeal,
+                    size: 24,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'NHS Appraisal Assistant',
-                  style: Theme.of(context).textTheme.bodySmall,
+                SizedBox(width: MetanoiaDesignSystem.spacingMD),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Account',
+                        style: MetanoiaDesignSystem.titleSmall.copyWith(
+                          color: MetanoiaDesignSystem.textPrimary,
+                          fontWeight: MetanoiaDesignSystem.semiBold,
+                        ),
+                      ),
+                      SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                      Text(
+                        user?.email ?? 'Not logged in',
+                        style: MetanoiaDesignSystem.bodySmall.copyWith(
+                          color: MetanoiaDesignSystem.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
+          
+          // Privacy & Data section
+          Padding(
+            padding: EdgeInsets.only(
+              left: MetanoiaDesignSystem.spacingSM,
+              bottom: MetanoiaDesignSystem.spacingSM,
+              top: MetanoiaDesignSystem.spacingMD,
+            ),
+            child: Text(
+              'Privacy & Data',
+              style: MetanoiaDesignSystem.headlineSmall.copyWith(
+                fontWeight: MetanoiaDesignSystem.bold,
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+            ),
+          ),
+          
+          Container(
+            decoration: MetanoiaDesignSystem.translucentCardDecoration,
+            padding: EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingSM),
+            margin: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingMD),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.policy, color: MetanoiaDesignSystem.textSecondary),
+                  title: Text(
+                    'Privacy Policy',
+                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                      fontWeight: MetanoiaDesignSystem.medium,
+                      color: MetanoiaDesignSystem.textPrimary,
+                    ),
+                  ),
+                  trailing: Icon(Icons.chevron_right, color: MetanoiaDesignSystem.textSecondary),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const PrivacyPolicyPage(),
+                      ),
+                    );
+                  },
+                ),
+                
+                if (_gdprAcknowledged && _gdprAcknowledgmentDate != null)
+                  ListTile(
+                    leading: Icon(Icons.verified_user, color: MetanoiaDesignSystem.accentTeal),
+                    title: Text(
+                      'GDPR Disclosure',
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        fontWeight: MetanoiaDesignSystem.medium,
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Acknowledged ${DateFormat('MMM d, yyyy').format(_gdprAcknowledgmentDate!)}',
+                      style: MetanoiaDesignSystem.bodySmall.copyWith(
+                        color: MetanoiaDesignSystem.textSecondary,
+                      ),
+                    ),
+                    enabled: false,
+                  ),
+                
+                SwitchListTile(
+                  secondary: Icon(Icons.analytics, color: MetanoiaDesignSystem.textSecondary),
+                  title: Text(
+                    'Anonymous Analytics',
+                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                      fontWeight: MetanoiaDesignSystem.medium,
+                      color: MetanoiaDesignSystem.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Help improve Metanoia with usage data',
+                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                      color: MetanoiaDesignSystem.textSecondary,
+                    ),
+                  ),
+                  value: _analyticsEnabled,
+                  activeColor: MetanoiaDesignSystem.accentTeal,
+                  onChanged: (value) {
+                    setState(() => _analyticsEnabled = value);
+                    // TODO: Save preference
+                  },
+                ),
+                
+                SwitchListTile(
+                  secondary: Icon(Icons.bug_report, color: MetanoiaDesignSystem.textSecondary),
+                  title: Text(
+                    'Crash Reports',
+                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                      fontWeight: MetanoiaDesignSystem.medium,
+                      color: MetanoiaDesignSystem.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Send anonymous crash reports',
+                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                      color: MetanoiaDesignSystem.textSecondary,
+                    ),
+                  ),
+                  value: _crashReportsEnabled,
+                  activeColor: MetanoiaDesignSystem.accentTeal,
+                  onChanged: (value) {
+                    setState(() => _crashReportsEnabled = value);
+                    // TODO: Save preference and configure Sentry
+                  },
+                ),
+              ],
+            ),
+          ),
+          
+          // Reminders section
+          Padding(
+            padding: EdgeInsets.only(
+              left: MetanoiaDesignSystem.spacingSM,
+              bottom: MetanoiaDesignSystem.spacingSM,
+              top: MetanoiaDesignSystem.spacingMD,
+            ),
+            child: Text(
+              'Reminders',
+              style: MetanoiaDesignSystem.headlineSmall.copyWith(
+                fontWeight: MetanoiaDesignSystem.bold,
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+            ),
+          ),
+          
+          Container(
+            decoration: MetanoiaDesignSystem.translucentCardDecoration,
+            padding: EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingSM),
+            margin: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingMD),
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: Icon(Icons.notifications, color: MetanoiaDesignSystem.textSecondary),
+                  title: Text(
+                    'Weekly Reflection Reminder',
+                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                      fontWeight: MetanoiaDesignSystem.medium,
+                      color: MetanoiaDesignSystem.textPrimary,
+                    ),
+                  ),
+                  subtitle: _remindersEnabled
+                      ? Text(
+                          '${_getDayName(_reminderDay)} at ${_reminderTime.format(context)}',
+                          style: MetanoiaDesignSystem.bodySmall.copyWith(
+                            color: MetanoiaDesignSystem.textSecondary,
+                          ),
+                        )
+                      : Text(
+                          'Never miss a reflection',
+                          style: MetanoiaDesignSystem.bodySmall.copyWith(
+                            color: MetanoiaDesignSystem.textSecondary,
+                          ),
+                        ),
+                  value: _remindersEnabled,
+                  activeColor: MetanoiaDesignSystem.accentTeal,
+                  onChanged: (value) {
+                    setState(() => _remindersEnabled = value);
+                    _saveReminderSettings();
+                  },
+                ),
+                
+                if (_remindersEnabled) ...[
+                  ListTile(
+                    leading: const SizedBox(width: 40),
+                    title: Text(
+                      'Reminder Day',
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        fontWeight: MetanoiaDesignSystem.medium,
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                    ),
+                    trailing: DropdownButton<int>(
+                      value: _reminderDay,
+                      dropdownColor: MetanoiaDesignSystem.surfaceDark,
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 1, child: Text('Monday')),
+                        DropdownMenuItem(value: 2, child: Text('Tuesday')),
+                        DropdownMenuItem(value: 3, child: Text('Wednesday')),
+                        DropdownMenuItem(value: 4, child: Text('Thursday')),
+                        DropdownMenuItem(value: 5, child: Text('Friday')),
+                        DropdownMenuItem(value: 6, child: Text('Saturday')),
+                        DropdownMenuItem(value: 7, child: Text('Sunday')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _reminderDay = value);
+                          _saveReminderSettings();
+                        }
+                      },
+                    ),
+                  ),
+                  ListTile(
+                    leading: const SizedBox(width: 40),
+                    title: Text(
+                      'Reminder Time',
+                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                        fontWeight: MetanoiaDesignSystem.medium,
+                        color: MetanoiaDesignSystem.textPrimary,
+                      ),
+                    ),
+                    trailing: TextButton(
+                      onPressed: () async {
+                        final time = await showTimePicker(
+                          context: context,
+                          initialTime: _reminderTime,
+                        );
+                        if (time != null) {
+                          setState(() => _reminderTime = time);
+                          _saveReminderSettings();
+                        }
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: MetanoiaDesignSystem.accentTeal,
+                      ),
+                      child: Text(_reminderTime.format(context)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          
+          // Data management
+          Padding(
+            padding: EdgeInsets.only(
+              left: MetanoiaDesignSystem.spacingSM,
+              bottom: MetanoiaDesignSystem.spacingSM,
+              top: MetanoiaDesignSystem.spacingMD,
+            ),
+            child: Text(
+              'Data Management',
+              style: MetanoiaDesignSystem.headlineSmall.copyWith(
+                fontWeight: MetanoiaDesignSystem.bold,
+                color: MetanoiaDesignSystem.textPrimary,
+              ),
+            ),
+          ),
+          
+          Container(
+            decoration: MetanoiaDesignSystem.translucentCardDecoration,
+            padding: EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingSM),
+            margin: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingMD),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.download, color: MetanoiaDesignSystem.textSecondary),
+                  title: Text(
+                    'Export All Data',
+                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                      fontWeight: MetanoiaDesignSystem.medium,
+                      color: MetanoiaDesignSystem.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Download your complete portfolio',
+                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                      color: MetanoiaDesignSystem.textSecondary,
+                    ),
+                  ),
+                  trailing: Icon(Icons.chevron_right, color: MetanoiaDesignSystem.textSecondary),
+                  onTap: () {
+                    context.go('/export');
+                  },
+                ),
+                
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_forever,
+                    color: MetanoiaDesignSystem.semanticError,
+                  ),
+                  title: Text(
+                    'Delete All Data',
+                    style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                      color: MetanoiaDesignSystem.semanticError,
+                      fontWeight: MetanoiaDesignSystem.semiBold,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Remove all reflections and CPD entries',
+                    style: MetanoiaDesignSystem.bodySmall.copyWith(
+                      color: MetanoiaDesignSystem.textSecondary,
+                    ),
+                  ),
+                  onTap: _deleteAllData,
+                ),
+              ],
+            ),
+          ),
+          
+          // Danger zone
+          Padding(
+            padding: EdgeInsets.only(
+              left: MetanoiaDesignSystem.spacingSM,
+              bottom: MetanoiaDesignSystem.spacingSM,
+              top: MetanoiaDesignSystem.spacingMD,
+            ),
+            child: Text(
+              'Danger Zone',
+              style: MetanoiaDesignSystem.headlineSmall.copyWith(
+                fontWeight: MetanoiaDesignSystem.bold,
+                color: MetanoiaDesignSystem.semanticError,
+              ),
+            ),
+          ),
+          
+          Container(
+            decoration: BoxDecoration(
+              color: MetanoiaDesignSystem.semanticError.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(MetanoiaDesignSystem.radiusLG),
+              border: Border.all(
+                color: MetanoiaDesignSystem.semanticError.withOpacity(0.3),
+              ),
+            ),
+            padding: EdgeInsets.symmetric(vertical: MetanoiaDesignSystem.spacingSM),
+            margin: EdgeInsets.only(bottom: MetanoiaDesignSystem.spacingMD),
+            child: ListTile(
+              leading: Icon(
+                Icons.warning,
+                color: MetanoiaDesignSystem.semanticError,
+              ),
+              title: Text(
+                'Delete Account',
+                style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                  color: MetanoiaDesignSystem.semanticError,
+                  fontWeight: MetanoiaDesignSystem.semiBold,
+                ),
+              ),
+              subtitle: Text(
+                'Permanently delete your account and all data',
+                style: MetanoiaDesignSystem.bodySmall.copyWith(
+                  color: MetanoiaDesignSystem.textSecondary,
+                ),
+              ),
+              onTap: _deleteAccount,
+            ),
+          ),
+          
+          SizedBox(height: MetanoiaDesignSystem.spacingXL),
+          
+          // App info
+          Center(
+            child: Column(
+              children: [
+                Text(
+                  'Metanoia v1.0.0',
+                  style: MetanoiaDesignSystem.bodySmall.copyWith(
+                    color: MetanoiaDesignSystem.textSecondary,
+                  ),
+                ),
+                SizedBox(height: MetanoiaDesignSystem.spacingXS),
+                Text(
+                  'NHS Appraisal Assistant',
+                  style: MetanoiaDesignSystem.bodySmall.copyWith(
+                    color: MetanoiaDesignSystem.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: MetanoiaDesignSystem.spacingXL),
         ],
       ),
       bottomNavigationBar: const BottomNavBar(),

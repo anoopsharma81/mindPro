@@ -7,6 +7,7 @@ import '../../../common/widgets/gmc_domain_selector.dart';
 import '../../../common/widgets/empty_state.dart';
 import '../../../common/models/gmc_domain.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
+import '../../../shared/widgets/gradient_scaffold.dart';
 
 class CpdListPage extends ConsumerStatefulWidget {
   const CpdListPage({super.key});
@@ -50,21 +51,21 @@ class _CpdListPageState extends ConsumerState<CpdListPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GradientScaffold(
       appBar: AppBar(
         title: const Text('CPD'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.go('/'),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline),
+            icon: const Icon(Icons.add_circle_outline, color: Colors.white),
             onPressed: () => context.go('/cpd/new'),
             tooltip: 'Add CPD',
           ),
           IconButton(
-            icon: const Icon(Icons.file_upload),
+            icon: const Icon(Icons.file_upload, color: Colors.white),
             onPressed: () => context.go('/cpd/import'),
             tooltip: 'Import CPD',
           ),
