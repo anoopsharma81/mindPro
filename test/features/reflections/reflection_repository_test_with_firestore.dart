@@ -1,12 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:metanoia_flutter/features/reflections/data/reflection.dart';
 import '../../helpers/firestore_test_helper.dart' as test_helper;
 
 void main() {
   group('ReflectionRepository with FakeFirestore', () {
     late FakeFirebaseFirestore fakeFirestore;
-    late test_helper.FirestoreTestHelper helper;
     const testUserId = 'test-user-123';
     const testYear = '2024';
 

@@ -402,9 +402,29 @@ export const transcribeAudio = functions
 
       const audioBuffer = Buffer.from(await audioResponse.arrayBuffer());
       
+      // Detect file type from URL or default to webm for web recordings
+      let fileName = 'audio.m4a';
+      let mimeType = 'audio/m4a';
+      
+      if (audioUrl.includes('.webm')) {
+        fileName = 'audio.webm';
+        mimeType = 'audio/webm';
+      } else if (audioUrl.includes('.ogg')) {
+        fileName = 'audio.ogg';
+        mimeType = 'audio/ogg';
+      } else if (audioUrl.includes('.mp3')) {
+        fileName = 'audio.mp3';
+        mimeType = 'audio/mp3';
+      } else if (audioUrl.includes('.wav')) {
+        fileName = 'audio.wav';
+        mimeType = 'audio/wav';
+      }
+      
+      functions.logger.info(`Transcribing ${fileName} (${mimeType}), size: ${audioBuffer.length} bytes`);
+      
       // Create a File-like object for OpenAI (Node.js compatible)
       // OpenAI SDK expects a File object with name and stream
-      const audioFile = new File([audioBuffer], 'audio.m4a', { type: 'audio/m4a' });
+      const audioFile = new File([audioBuffer], fileName, { type: mimeType });
 
       // Transcribe with Whisper
       const transcription = await getOpenAI().audio.transcriptions.create({
@@ -413,9 +433,12 @@ export const transcribeAudio = functions
         language: 'en',
       });
 
+      functions.logger.info(`Transcription completed: ${transcription.text.length} characters`);
+
       return {
         success: true,
         transcription: transcription.text,
+        text: transcription.text, // Include both for compatibility
       };
     } catch (error: any) {
       functions.logger.error('Transcription failed', error);

@@ -422,7 +422,7 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
-            color: MetanoiaDesignSystem.textOnLight,
+            color: Colors.white,
           ),
           onPressed: () => context.go('/'),
         ),
@@ -771,36 +771,6 @@ class _CollectiveReflectionPageState extends ConsumerState<CollectiveReflectionP
               ),
             ],
             
-            // Initial state - show when no date range has been selected yet
-            if (!_isLoading && _error == null && !_hasLoadedReflections && !_isSelectionMode) ...[
-              SizedBox(height: MetanoiaDesignSystem.spacingXXL),
-              Center(
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.calendar_today_outlined,
-                      size: 64,
-                      color: MetanoiaDesignSystem.accentTeal.withOpacity(0.5),
-                    ),
-                    SizedBox(height: MetanoiaDesignSystem.spacingMD),
-                    Text(
-                      'Select a date range',
-                      style: MetanoiaDesignSystem.titleMedium.copyWith(
-                        color: MetanoiaDesignSystem.textSecondary,
-                      ),
-                    ),
-                    SizedBox(height: MetanoiaDesignSystem.spacingSM),
-                    Text(
-                      'Choose a timeframe above to find reflections',
-                      style: MetanoiaDesignSystem.bodyMedium.copyWith(
-                        color: MetanoiaDesignSystem.textSecondary,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ],
             
             // Generating state
             if (_isGenerating) ...[

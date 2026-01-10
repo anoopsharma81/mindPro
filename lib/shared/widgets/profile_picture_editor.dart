@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../core/design_system.dart';
-import '../../services/profile_picture_service.dart';
-import '../../features/profile/profile_repository.dart';
 import '../../features/auth/auth_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

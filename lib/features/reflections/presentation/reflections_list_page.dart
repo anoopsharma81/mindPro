@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:file_saver/file_saver.dart';
 import '../data/reflection_repository.dart';
 import '../data/reflection.dart';
 import '../../../common/widgets/gmc_domain_selector.dart';
@@ -55,6 +57,18 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
   void initState() { 
     super.initState(); 
     _load();
+  }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reload when coming back from another page (e.g., after saving a voice reflection)
+    // This ensures we get fresh data from Firestore
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _load();
+      }
+    });
   }
 
   void _viewReflection(Reflection r) {
@@ -206,21 +220,33 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
       // Create a markdown file
       final fileName = 'reflection_${DateFormat('yyyy-MM-dd').format(r.createdAt)}_${r.id.substring(0, 8)}.md';
       
-      // Use share sheet
-      await Share.shareXFiles(
-        [XFile.fromData(
-          bytes,
+      // Use FileSaver on web, Share on mobile
+      if (kIsWeb) {
+        await FileSaver.instance.saveFile(
           name: fileName,
-          mimeType: 'text/markdown',
-        )],
-        subject: 'Reflection: ${r.title}',
-        text: 'Reflection Export',
-      );
+          bytes: bytes,
+          fileExtension: 'md',
+          mimeType: MimeType.text,
+        );
+      } else {
+        // Use share sheet on mobile
+        await Share.shareXFiles(
+          [XFile.fromData(
+            bytes,
+            name: fileName,
+            mimeType: 'text/markdown',
+          )],
+          subject: 'Reflection: ${r.title}',
+          text: 'Reflection Export',
+        );
+      }
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Reflection exported successfully'),
+          SnackBar(
+            content: Text(kIsWeb 
+                ? '✅ Reflection exported successfully' 
+                : '✅ Reflection shared successfully'),
             backgroundColor: Colors.green,
           ),
         );
@@ -397,7 +423,7 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
-            color: MetanoiaDesignSystem.textOnLight,
+            color: Colors.white,
           ),
           onPressed: () => context.go('/'),
         ),
@@ -405,7 +431,7 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
           IconButton(
             icon: Icon(
               Icons.add,
-              color: MetanoiaDesignSystem.textOnLight,
+              color: Colors.white,
             ),
             onPressed: _showCreateOptions,
             tooltip: 'Create Reflection',
@@ -715,7 +741,7 @@ class _ReflectionsListPageState extends ConsumerState<ReflectionsListPage> {
                                     child: Row(
                                       children: [
                                         Icon(
-                                          Icons.share,
+                                          Icons.file_download,
                                           size: 20,
                                           color: MetanoiaDesignSystem.textOnLight,
                                         ),

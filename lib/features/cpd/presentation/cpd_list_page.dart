@@ -55,17 +55,17 @@ class _CpdListPageState extends ConsumerState<CpdListPage> {
       appBar: AppBar(
         title: const Text('CPD'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.go('/'),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline),
+            icon: const Icon(Icons.add_circle_outline, color: Colors.white),
             onPressed: () => context.go('/cpd/new'),
             tooltip: 'Add CPD',
           ),
           IconButton(
-            icon: const Icon(Icons.file_upload),
+            icon: const Icon(Icons.file_upload, color: Colors.white),
             onPressed: () => context.go('/cpd/import'),
             tooltip: 'Import CPD',
           ),

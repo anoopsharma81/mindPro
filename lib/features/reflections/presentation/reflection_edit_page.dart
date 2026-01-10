@@ -624,7 +624,7 @@ class _ReflectionEditPageState extends ConsumerState<ReflectionEditPage> {
               tooltip: 'Learning Loop',
             ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
+            icon: const Icon(Icons.more_vert, color: Colors.white),
             tooltip: 'More options',
             onSelected: (value) {
               switch (value) {

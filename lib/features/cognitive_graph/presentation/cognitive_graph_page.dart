@@ -882,7 +882,6 @@ class NetworkGraphPainter extends CustomPainter {
   final GraphNode? selectedNode;
   final GraphNode? hoveredNode;
   final Color Function(Reflection, bool) getNodeColor;
-  static const ui.TextDirection _textDirection = ui.TextDirection.ltr;
 
   NetworkGraphPainter({
     required this.nodes,

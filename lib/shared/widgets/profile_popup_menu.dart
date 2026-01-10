@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_provider.dart';
-import '../../features/profile/profile_page.dart';
 import '../utils/auth_utils.dart';
-import '../../core/design_system.dart';
 import 'profile_avatar.dart';
 
 /// Profile popup menu widget matching the design
@@ -28,10 +26,12 @@ class ProfilePopupMenu extends ConsumerWidget {
     final isGoogleAccount = user != null && AuthUtils.isGoogleSignIn(user);
     final googlePhotoUrl = AuthUtils.getGooglePhotoUrl(user);
     
-    // Priority: Google photo URL (if Google account) > uploaded photo URL > null
-    final photoUrl = isGoogleAccount && googlePhotoUrl != null
-        ? googlePhotoUrl
-        : profile?.profilePictureUrl;
+    // Priority: Uploaded photo URL (Firebase Storage) > Google photo URL > null
+    // Use uploaded photo if available (more reliable, no rate limits)
+    // Fall back to Google photo only if no uploaded photo exists
+    final photoUrl = profile?.profilePictureUrl != null && profile!.profilePictureUrl!.isNotEmpty
+        ? profile.profilePictureUrl
+        : (isGoogleAccount && googlePhotoUrl != null ? googlePhotoUrl : null);
     
     final displayName = profile?.displayName ?? 'User';
     
@@ -199,10 +199,14 @@ class _MenuItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
+            // Use Icon widget - Flutter should bundle Material Icons automatically
+            // For web, ensure icons are visible even if font doesn't load
             Icon(
               icon,
               size: 24,
               color: iconColor ?? Colors.grey.shade700,
+              // Material Icons should be bundled by Flutter when uses-material-design: true
+              // If icons don't show, it's likely a build/cache issue
             ),
             const SizedBox(width: 16),
             Text(

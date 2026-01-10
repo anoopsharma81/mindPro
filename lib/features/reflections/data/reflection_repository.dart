@@ -20,6 +20,8 @@ class ReflectionRepository {
   /// List all reflections for the current year
   Future<List<Reflection>> list() async {
     try {
+      Logger.info('Listing reflections for year $_year from Firestore');
+      
       // Try Firestore first
       final snapshot = await _firestore.queryCollection(
         _firestore.reflectionsFor(_year).orderBy('createdAt', descending: true),
@@ -37,10 +39,11 @@ class ReflectionRepository {
         .whereType<Reflection>()
         .toList();
       
-      Logger.info('Loaded ${reflections.length} reflections from Firestore for year $_year');
+      Logger.info('✅ Loaded ${reflections.length} reflections from Firestore for year $_year');
       return reflections;
     } catch (e, stack) {
       final errorStr = e.toString().toLowerCase();
+      Logger.warning('Firestore query failed: $errorStr');
       
       // Check if it's a missing index error
       if (errorStr.contains('index') || errorStr.contains('requires an index')) {
@@ -52,6 +55,7 @@ class ReflectionRepository {
         );
         // Try querying without orderBy as fallback
         try {
+          Logger.info('Trying Firestore query without orderBy...');
           final snapshot = await _firestore.queryCollection(
             _firestore.reflectionsFor(_year),
           );
@@ -68,16 +72,19 @@ class ReflectionRepository {
             .toList();
           // Sort in memory
           reflections.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-          Logger.info('Loaded ${reflections.length} reflections from Firestore (without orderBy) for year $_year');
+          Logger.info('✅ Loaded ${reflections.length} reflections from Firestore (without orderBy) for year $_year');
           return reflections;
         } catch (e2, stack2) {
           Logger.error('Failed to query Firestore without orderBy, falling back to Hive', e2, stack2);
         }
       } else {
-        Logger.error('Failed to list reflections from Firestore, falling back to Hive. Error: $e', e, stack);
+        Logger.error('Failed to list reflections from Firestore. Error: $e', e, stack);
       }
       
-      // Fallback to Hive for backward compatibility
+      // ⚠️ Only fall back to Hive if Firestore completely fails
+      // This is mainly for offline mode or local testing
+      Logger.warning('⚠️ Falling back to Hive local storage - this should not happen on production web');
+      
       try {
         final map = await KV.getMap(_key);
         final hiveReflections = map.values
@@ -92,7 +99,7 @@ class ReflectionRepository {
           .whereType<Reflection>()
           .toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        Logger.info('Loaded ${hiveReflections.length} reflections from Hive fallback');
+        Logger.info('Loaded ${hiveReflections.length} reflections from Hive fallback (local storage only)');
         return hiveReflections;
       } catch (e, stack) {
         Logger.error('Failed to load reflections from Hive fallback', e, stack);

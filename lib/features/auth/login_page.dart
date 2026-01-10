@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'auth_provider.dart';
 import '../profile/profile_model.dart';
-import '../profile/profile_repository.dart';
 import '../../core/design_system.dart';
 import '../../shared/widgets/gradient_background.dart';
 
@@ -222,7 +221,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
       
       // Ensure profile exists for OAuth users
-      if (userCredential?.user != null) {
+      if (userCredential != null && userCredential.user != null) {
         final profileRepo = ref.read(profileRepositoryProvider);
         final existingProfile = await profileRepo.getProfile();
         

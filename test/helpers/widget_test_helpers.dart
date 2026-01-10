@@ -4,19 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import '../../lib/router.dart';
-import '../../lib/app.dart';
+import 'package:metanoia_flutter/app.dart';
 
 /// Enhanced test helpers for widget and layout testing
 
 /// Creates a test app with router and provider scope
 Widget createTestAppWithRouter({
   required Widget child,
-  List<Override>? overrides,
+  List<Object>? overrides,
   String initialLocation = '/',
 }) {
   return ProviderScope(
-    overrides: overrides ?? [],
+    overrides: (overrides ?? []).cast(),
     child: MaterialApp.router(
       routerConfig: GoRouter(
         initialLocation: initialLocation,
@@ -33,11 +32,11 @@ Widget createTestAppWithRouter({
 
 /// Creates a full app with router for integration testing
 Widget createFullTestApp({
-  List<Override>? overrides,
+  List<Object>? overrides,
   String initialLocation = '/',
 }) {
   return ProviderScope(
-    overrides: overrides ?? [],
+    overrides: (overrides ?? []).cast(),
     child: MetanoiaApp(),
   );
 }
@@ -48,14 +47,8 @@ Finder findWidgetByType<T extends Widget>({
   Widget? child,
 }) {
   if (text != null) {
-    return find.byType(T).firstWhere(
-      (finder) {
-        final widget = finder.evaluate().first.widget;
-        if (widget is Text) {
-          return widget.data == text;
-        }
-        return false;
-      },
+    return find.byWidgetPredicate(
+      (widget) => widget is T && (widget is Text ? widget.data == text : true),
     );
   }
   return find.byType(T);
@@ -63,10 +56,13 @@ Finder findWidgetByType<T extends Widget>({
 
 /// Finds a button by its text or icon
 Finder findButton(String text) {
-  return find.widgetWithText(TextButton, text)
-      .or(find.widgetWithText(ElevatedButton, text))
-      .or(find.widgetWithText(OutlinedButton, text))
-      .or(find.text(text));
+  return find.byWidgetPredicate(
+    (widget) =>
+        (widget is TextButton ||
+            widget is ElevatedButton ||
+            widget is OutlinedButton) &&
+        find.descendant(of: find.byWidget(widget), matching: find.text(text)).evaluate().isNotEmpty,
+  );
 }
 
 /// Finds a tab by its label
@@ -145,7 +141,7 @@ void verifyWidgetDimensions(
   double? maxWidth,
   double? maxHeight,
 }) {
-  final renderObject = tester.getRenderObject(finder);
+  final renderObject = tester.renderObject(finder);
   if (renderObject is RenderBox) {
     if (minWidth != null) {
       expect(renderObject.size.width, greaterThanOrEqualTo(minWidth));

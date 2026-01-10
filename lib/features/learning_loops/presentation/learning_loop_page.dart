@@ -286,7 +286,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => context.pop(),
           ),
         ),
@@ -299,7 +299,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => context.pop(),
           ),
         ),
@@ -345,7 +345,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => context.pop(),
           ),
         ),
@@ -398,7 +398,7 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
         appBar: AppBar(
           title: const Text('Learning Loop'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => context.pop(),
           ),
         ),
@@ -447,12 +447,12 @@ class _LearningLoopPageState extends ConsumerState<LearningLoopPage> {
       appBar: AppBar(
         title: const Text('Learning Loop'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.info_outline),
+            icon: const Icon(Icons.info_outline, color: Colors.white),
             onPressed: () => _showInfoDialog(),
             tooltip: 'About Learning Loop',
           ),

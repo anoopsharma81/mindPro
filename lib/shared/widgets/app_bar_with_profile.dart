@@ -109,10 +109,12 @@ class AppBarWithProfile extends ConsumerWidget implements PreferredSizeWidget {
     final isGoogleAccount = user != null && AuthUtils.isGoogleSignIn(user);
     final googlePhotoUrl = AuthUtils.getGooglePhotoUrl(user);
     
-    // Priority: Google photo URL (if Google account) > uploaded photo URL > null
-    final photoUrl = isGoogleAccount && googlePhotoUrl != null
-        ? googlePhotoUrl
-        : profile?.profilePictureUrl;
+    // Priority: Uploaded photo URL (Firebase Storage) > Google photo URL > null
+    // Use uploaded photo if available (more reliable, no rate limits)
+    // Fall back to Google photo only if no uploaded photo exists
+    final photoUrl = profile?.profilePictureUrl != null && profile!.profilePictureUrl!.isNotEmpty
+        ? profile.profilePictureUrl
+        : (isGoogleAccount && googlePhotoUrl != null ? googlePhotoUrl : null);
     
     final displayName = profile?.displayName ?? '';
     

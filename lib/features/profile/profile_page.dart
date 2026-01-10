@@ -20,7 +20,6 @@ import '../../shared/widgets/profile_avatar.dart';
 import '../../shared/widgets/profile_picture_editor.dart';
 import '../../shared/utils/auth_utils.dart';
 import '../../core/design_system.dart';
-import '../../services/profile_picture_service.dart';
 import '../../services/profile_stats_service.dart';
 import '../../features/reflections/data/reflection.dart';
 import '../../features/reflections/data/reflection_repository.dart';
@@ -649,7 +648,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
-            color: MetanoiaDesignSystem.textOnLight,
+            color: Colors.white,
           ),
           onPressed: () => context.go('/'),
         ),
@@ -658,7 +657,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             IconButton(
               icon: Icon(
                 Icons.edit,
-                color: MetanoiaDesignSystem.textOnLight,
+                color: Colors.white,
               ),
               onPressed: () {
                 print('✏️ Edit button clicked');
@@ -678,7 +677,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             IconButton(
               icon: Icon(
                 Icons.close,
-                color: MetanoiaDesignSystem.textOnLight,
+                color: Colors.white,
               ),
               onPressed: () {
                 profileAsync.whenData((profile) {
@@ -785,10 +784,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final isGoogleAccount = user != null && AuthUtils.isGoogleSignIn(user);
     final googlePhotoUrl = AuthUtils.getGooglePhotoUrl(user);
     
-    // Priority: Google photo URL (if Google account) > local state > profile > null
-    final photoUrl = isGoogleAccount && googlePhotoUrl != null
-        ? googlePhotoUrl
-        : (_currentPhotoUrl ?? profile?.profilePictureUrl);
+    // Priority: Local state (recently uploaded) > Uploaded photo (Firebase Storage) > Google photo > null
+    // Use uploaded photo if available (more reliable, no rate limits)
+    // Fall back to Google photo only if no uploaded photo exists
+    final uploadedPhotoUrl = _currentPhotoUrl ?? profile?.profilePictureUrl;
+    final photoUrl = uploadedPhotoUrl != null && uploadedPhotoUrl.isNotEmpty
+        ? uploadedPhotoUrl
+        : (isGoogleAccount && googlePhotoUrl != null ? googlePhotoUrl : null);
     
     debugPrint('🖼️ ProfilePage._buildProfileHeader:');
     debugPrint('  - profile?.profilePictureUrl: ${profile?.profilePictureUrl}');
@@ -856,8 +858,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             debugPrint('🖼️ ProfilePage: No photoUrl, showing initials for: $displayName');
                           }
                           
+                          final profileTimestamp = profile?.updatedAt?.millisecondsSinceEpoch ?? 0;
                           return ProfileAvatar(
-                            key: ValueKey('profile_avatar_${photoUrl}_${profile?.updatedAt?.millisecondsSinceEpoch ?? 0}'), // Force rebuild when URL or profile changes
+                            key: ValueKey('profile_avatar_${photoUrl}_$profileTimestamp'), // Force rebuild when URL or profile changes
                             profilePictureUrl: photoUrl,
                             displayName: displayName,
                             radius: 48,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../shared/widgets/gradient_scaffold.dart';
 import '../../core/design_system.dart';
 import '../settings/privacy_policy_page.dart';

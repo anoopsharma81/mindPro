@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 /// Test helper utilities for common test setup
 
 /// Creates a ProviderScope with optional overrides for testing
 Widget createTestApp({
   required Widget child,
-  List<Override>? overrides,
+  List<Object>? overrides,
 }) {
   return ProviderScope(
-    overrides: overrides ?? [],
+    overrides: (overrides ?? []).cast(),
     child: MaterialApp(
       home: child,
     ),

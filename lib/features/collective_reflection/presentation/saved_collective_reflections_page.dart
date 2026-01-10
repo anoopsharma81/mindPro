@@ -1,7 +1,12 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
+import 'package:file_saver/file_saver.dart';
 import '../data/collective_reflection_repository.dart';
 import '../data/collective_reflection.dart';
 import '../../../core/logger.dart';
@@ -126,6 +131,75 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
     context.go('/collective-reflection/${cr.id}');
   }
 
+  Future<void> _exportCollectiveReflection(CollectiveReflection cr) async {
+    try {
+      // Build markdown content
+      final buffer = StringBuffer();
+      buffer.writeln('# ${cr.title}');
+      buffer.writeln('');
+      buffer.writeln('**Date Range:** ${cr.dateRange}');
+      buffer.writeln('**Reflections:** ${cr.reflectionCount}');
+      buffer.writeln('**Created:** ${DateFormat('MMM d, yyyy h:mm a').format(cr.createdAt)}');
+      buffer.writeln('');
+      buffer.writeln('---');
+      buffer.writeln('');
+      
+      // Content
+      buffer.writeln('## Content');
+      buffer.writeln('');
+      buffer.writeln(cr.content);
+      buffer.writeln('');
+      
+      final content = buffer.toString();
+      final bytes = Uint8List.fromList(content.codeUnits);
+      
+      // Create a markdown file
+      final fileName = 'collective_reflection_${DateFormat('yyyy-MM-dd').format(cr.createdAt)}_${cr.id.substring(0, 8)}.md';
+      
+      // Use FileSaver on web, Share on mobile
+      if (kIsWeb) {
+        await FileSaver.instance.saveFile(
+          name: fileName,
+          bytes: bytes,
+          fileExtension: 'md',
+          mimeType: MimeType.text,
+        );
+      } else {
+        // Use share sheet on mobile
+        await Share.shareXFiles(
+          [XFile.fromData(
+            bytes,
+            name: fileName,
+            mimeType: 'text/markdown',
+          )],
+          subject: 'Collective Reflection: ${cr.title}',
+          text: 'Collective Reflection Export',
+        );
+      }
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(kIsWeb 
+                ? '✅ Collective reflection exported successfully' 
+                : '✅ Collective reflection shared successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e, stack) {
+      Logger.error('Failed to export collective reflection', e, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Export failed: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _renameCollectiveReflection(CollectiveReflection cr) async {
     final titleController = TextEditingController(text: cr.title);
     
@@ -229,7 +303,7 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
-            color: MetanoiaDesignSystem.textPrimary,
+            color: Colors.white,
           ),
           onPressed: () => context.go('/collective-reflection'),
         ),
@@ -237,7 +311,7 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
           IconButton(
             icon: Icon(
               Icons.add,
-              color: MetanoiaDesignSystem.textPrimary,
+              color: Colors.white,
             ),
             onPressed: () => context.go('/collective-reflection'),
             tooltip: 'Create New',
@@ -402,6 +476,25 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
                                     ),
                                   ),
                                   PopupMenuItem(
+                                    value: 'export',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.share,
+                                          size: 20,
+                                          color: MetanoiaDesignSystem.textOnLight,
+                                        ),
+                                        SizedBox(width: MetanoiaDesignSystem.spacingSM),
+                                        Text(
+                                          'Export',
+                                          style: MetanoiaDesignSystem.bodyMedium.copyWith(
+                                            color: MetanoiaDesignSystem.textOnLight,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
                                     value: 'rename',
                                     child: Row(
                                       children: [
@@ -443,6 +536,8 @@ class _SavedCollectiveReflectionsPageState extends ConsumerState<SavedCollective
                                 onSelected: (value) {
                                   if (value == 'view') {
                                     _viewCollectiveReflection(cr);
+                                  } else if (value == 'export') {
+                                    _exportCollectiveReflection(cr);
                                   } else if (value == 'rename') {
                                     _renameCollectiveReflection(cr);
                                   } else if (value == 'delete') {

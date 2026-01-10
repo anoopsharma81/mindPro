@@ -125,7 +125,7 @@ class HelpButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.help_outline, color: Colors.black),
+      icon: const Icon(Icons.help_outline, color: Colors.white),
       tooltip: 'Help',
       onPressed: () => HelpTooltip.showHelpDialog(
         context,

@@ -639,19 +639,25 @@ class ApiService {
     required String audioUrl,
   }) async {
     try {
+      Logger.info('transcribeAudio called with URL: ${audioUrl.substring(0, 100)}...');
+      
       if (Env.useFirebaseFunctions) {
+        Logger.info('Using Firebase Functions for transcription');
         final callable = _functions.httpsCallable('transcribeAudio');
         final result = await callable.call({
           'audioUrl': audioUrl,
         });
+        Logger.info('Firebase Function returned: ${result.data}');
         return result.data as Map<String, dynamic>;
       } else {
+        Logger.info('Using HTTP backend for transcription');
         final response = await _dio.post(
           '/reflections/transcribe',
           data: {
             'audioUrl': audioUrl,
           },
         );
+        Logger.info('HTTP backend returned: ${response.data}');
         return response.data as Map<String, dynamic>;
       }
     } catch (e, stack) {

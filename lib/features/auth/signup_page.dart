@@ -5,8 +5,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'auth_provider.dart';
 import '../profile/profile_model.dart';
-import '../profile/profile_repository.dart';
 import '../../shared/widgets/gradient_scaffold.dart';
+import '../../utils/password_validator.dart';
+import '../../widgets/password_strength_indicator.dart';
 
 class SignupPage extends ConsumerStatefulWidget {
   const SignupPage({super.key});
@@ -24,6 +25,14 @@ class _SignupPageState extends ConsumerState<SignupPage> {
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
   String? _errorMessage;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  
+  // Rate limiting
+  int _signupAttempts = 0;
+  DateTime? _lastSignupAttempt;
+  static const int _maxAttempts = 5;
+  static const Duration _lockoutDuration = Duration(minutes: 15);
   
   @override
   void dispose() {
@@ -35,13 +44,55 @@ class _SignupPageState extends ConsumerState<SignupPage> {
     super.dispose();
   }
   
+  // Enhanced email validation regex (RFC 5322 compliant)
+  // Using a simpler pattern that avoids single quote issues
+  static final RegExp _emailRegex = RegExp(
+    r'^[a-zA-Z0-9.!#$%&*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$',
+  );
+  
+  // Check if rate limited
+  bool _isRateLimited() {
+    if (_lastSignupAttempt == null) return false;
+    final timeSinceLastAttempt = DateTime.now().difference(_lastSignupAttempt!);
+    if (timeSinceLastAttempt > _lockoutDuration) {
+      // Reset after lockout period
+      _signupAttempts = 0;
+      _lastSignupAttempt = null;
+      return false;
+    }
+    return _signupAttempts >= _maxAttempts;
+  }
+  
+  // Get remaining lockout time
+  Duration? _getRemainingLockoutTime() {
+    if (!_isRateLimited() || _lastSignupAttempt == null) return null;
+    final elapsed = DateTime.now().difference(_lastSignupAttempt!);
+    final remaining = _lockoutDuration - elapsed;
+    return remaining.isNegative ? null : remaining;
+  }
+  
   Future<void> _signUp() async {
     if (!_formKey.currentState!.validate()) return;
+    
+    // Check rate limiting
+    if (_isRateLimited()) {
+      final remaining = _getRemainingLockoutTime();
+      if (remaining != null) {
+        final minutes = remaining.inMinutes;
+        final seconds = remaining.inSeconds % 60;
+        setState(() {
+          _errorMessage = 'Too many signup attempts. Please wait ${minutes}m ${seconds}s before trying again.';
+        });
+        return;
+      }
+    }
     
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
+    
+    _lastSignupAttempt = DateTime.now();
     
     try {
       final authService = ref.read(authServiceProvider);
@@ -49,6 +100,15 @@ class _SignupPageState extends ConsumerState<SignupPage> {
         _emailController.text.trim(),
         _passwordController.text,
       );
+      
+      // Reset rate limiting on success
+      _signupAttempts = 0;
+      _lastSignupAttempt = null;
+      
+      // Send verification email
+      if (userCredential.user != null && !userCredential.user!.emailVerified) {
+        await authService.sendEmailVerification();
+      }
       
       // Create initial profile
       if (userCredential.user != null) {
@@ -70,13 +130,28 @@ class _SignupPageState extends ConsumerState<SignupPage> {
       }
       
       if (mounted) {
-        // New accounts should go to onboarding (which includes GDPR disclosure)
-        // Don't rely on router redirect - go directly to onboarding
-        context.go('/onboarding');
+        // Navigate to email verification page if email not verified
+        final user = userCredential.user;
+        if (user != null && !user.emailVerified) {
+          context.go('/email-verification');
+        } else {
+          // OAuth users or already verified - go to onboarding
+          context.go('/onboarding');
+        }
       }
     } catch (e) {
+      // Increment failed attempts
+      _signupAttempts++;
+      
+      // Clean error message
+      String errorMsg = e.toString();
+      if (errorMsg.startsWith('Exception: ')) {
+        errorMsg = errorMsg.substring(11);
+      }
+      errorMsg = errorMsg.replaceAll(RegExp(r'\[firebase_auth/[^\]]+\]\s*'), '');
+      
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = errorMsg.trim();
       });
     } finally {
       if (mounted) {
@@ -109,7 +184,7 @@ class _SignupPageState extends ConsumerState<SignupPage> {
       }
       
       // Create profile for OAuth users
-      if (userCredential?.user != null) {
+      if (userCredential != null && userCredential.user != null) {
         final profileRepo = ref.read(profileRepositoryProvider);
         final existingProfile = await profileRepo.getProfile();
         
@@ -206,6 +281,8 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                       ),
                       prefixIcon: const Icon(Icons.person, color: textColor),
                     ),
+                    autofillHints: const [AutofillHints.givenName],
+                    textCapitalization: TextCapitalization.words,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter your first name';
@@ -233,6 +310,8 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                       ),
                       prefixIcon: const Icon(Icons.person_outline, color: textColor),
                     ),
+                    autofillHints: const [AutofillHints.familyName],
+                    textCapitalization: TextCapitalization.words,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter your last name';
@@ -261,12 +340,21 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                       prefixIcon: const Icon(Icons.email, color: textColor),
                     ),
                     keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter your email';
                       }
-                      if (!value.contains('@')) {
-                        return 'Please enter a valid email';
+                      final trimmed = value.trim();
+                      if (!_emailRegex.hasMatch(trimmed)) {
+                        // Check for common typos
+                        if (trimmed.contains('gmial.com')) {
+                          return 'Did you mean gmail.com?';
+                        }
+                        if (trimmed.contains('yaho.com')) {
+                          return 'Did you mean yahoo.com?';
+                        }
+                        return 'Please enter a valid email address';
                       }
                       return null;
                     },
@@ -290,17 +378,49 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                         borderSide: BorderSide(color: textColor),
                       ),
                       prefixIcon: const Icon(Icons.lock, color: textColor),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                          color: textColor.withOpacity(0.7),
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
+                      ),
                     ),
-                    obscureText: true,
+                    obscureText: _obscurePassword,
+                    autofillHints: const [AutofillHints.newPassword],
+                    onChanged: (value) {
+                      // Trigger validation on change to show strength indicator
+                      if (_formKey.currentState != null) {
+                        _formKey.currentState!.validate();
+                      }
+                    },
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter a password';
                       }
-                      if (value.length < 6) {
-                        return 'Password must be at least 6 characters';
+                      final result = PasswordValidator.validate(value);
+                      if (!result.isValid) {
+                        return PasswordValidator.getErrorMessage(result);
                       }
                       return null;
                     },
+                  ),
+                  // Password strength indicator
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: _passwordController.text.isNotEmpty
+                        ? Padding(
+                            key: const ValueKey('strength-indicator'),
+                            padding: const EdgeInsets.only(top: 8),
+                            child: PasswordStrengthIndicator(
+                              password: _passwordController.text,
+                            ),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('empty')),
                   ),
                   const SizedBox(height: 16),
                   
@@ -321,9 +441,24 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                         borderSide: BorderSide(color: textColor),
                       ),
                       prefixIcon: const Icon(Icons.lock_outline, color: textColor),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                          color: textColor.withOpacity(0.7),
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureConfirmPassword = !_obscureConfirmPassword;
+                          });
+                        },
+                      ),
                     ),
-                    obscureText: true,
+                    obscureText: _obscureConfirmPassword,
+                    autofillHints: const [AutofillHints.newPassword],
                     validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please confirm your password';
+                      }
                       if (value != _passwordController.text) {
                         return 'Passwords do not match';
                       }
@@ -334,21 +469,38 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                   
                   // Error message
                   if (_errorMessage != null) ...[
-                    Text(
-                      _errorMessage!,
-                      style: const TextStyle(color: Colors.red),
-                      textAlign: TextAlign.center,
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: const TextStyle(color: Colors.red),
+                              textAlign: TextAlign.left,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
                   ],
                   
                   // Sign up button
                   ElevatedButton(
-                    onPressed: _isLoading ? null : _signUp,
+                    onPressed: (_isLoading || _isRateLimited()) ? null : _signUp,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: buttonBackgroundColor,
                       foregroundColor: textColor,
                       padding: const EdgeInsets.symmetric(vertical: 16),
+                      disabledBackgroundColor: Colors.grey.withOpacity(0.3),
                     ),
                     child: _isLoading
                         ? const SizedBox(
@@ -364,6 +516,7 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                             style: TextStyle(
                               color: textColor,
                               fontSize: 16,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                   ),

@@ -12,6 +12,7 @@ import 'features/collective_reflection/presentation/collective_reflection_detail
 import 'features/export/export_page.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/signup_page.dart';
+import 'features/auth/email_verification_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/profile/achievements_page.dart';
 import 'features/settings/settings_page.dart';
@@ -27,7 +28,9 @@ GoRouter createRouter() => GoRouter(
   initialLocation: '/',
   redirect: (context, state) async {
     final user = FirebaseAuth.instance.currentUser;
-    final isAuthRoute = state.matchedLocation == '/login' || state.matchedLocation == '/signup';
+    final isAuthRoute = state.matchedLocation == '/login' || 
+                        state.matchedLocation == '/signup' ||
+                        state.matchedLocation == '/email-verification';
     final isOnboardingRoute = state.matchedLocation == '/onboarding';
     
     // Redirect to login if not authenticated and not on auth route
@@ -35,8 +38,51 @@ GoRouter createRouter() => GoRouter(
       return '/login';
     }
     
+    // If authenticated, check email verification first
+    if (user != null) {
+      // Reload user to get latest verification status
+      try {
+        await user.reload();
+        final currentUser = FirebaseAuth.instance.currentUser;
+        final isEmailVerified = currentUser?.emailVerified ?? false;
+        
+        // If email not verified and not already on verification page, redirect there
+        if (!isEmailVerified && state.matchedLocation != '/email-verification') {
+          // Allow access to auth routes and onboarding (for OAuth users who skip email)
+          if (!isAuthRoute && !isOnboardingRoute) {
+            return '/email-verification';
+          }
+        }
+        
+        // If email is verified and on verification page, proceed to next step
+        if (isEmailVerified && state.matchedLocation == '/email-verification') {
+          // Check onboarding next
+          try {
+            final onboardingService = OnboardingService();
+            final hasCompleted = await onboardingService.hasCompletedOnboarding();
+            if (!hasCompleted) {
+              return '/onboarding';
+            }
+            return '/';
+          } catch (e) {
+            print('[Router] Error checking onboarding: $e');
+            return '/';
+          }
+        }
+      } catch (e) {
+        print('[Router] Error reloading user: $e');
+        // Continue with normal flow if reload fails
+      }
+    }
+    
     // Redirect to home if authenticated and on auth route
-    if (user != null && isAuthRoute) {
+    if (user != null && isAuthRoute && state.matchedLocation != '/email-verification') {
+      // Check email verification first
+      final isEmailVerified = user.emailVerified;
+      if (!isEmailVerified) {
+        return '/email-verification';
+      }
+      
       // Check if onboarding is needed
       try {
         final onboardingService = OnboardingService();
@@ -58,6 +104,12 @@ GoRouter createRouter() => GoRouter(
     
     // If authenticated, check onboarding completion
     if (user != null && !isAuthRoute && !isOnboardingRoute) {
+      // Email verification already checked above
+      final isEmailVerified = user.emailVerified;
+      if (!isEmailVerified) {
+        return '/email-verification';
+      }
+      
       try {
         final onboardingService = OnboardingService();
         final hasCompleted = await onboardingService.hasCompletedOnboarding();
@@ -112,6 +164,10 @@ GoRouter createRouter() => GoRouter(
     // Auth routes
     GoRoute(path: '/login', builder: (c, s) => const LoginPage()),
     GoRoute(path: '/signup', builder: (c, s) => const SignupPage()),
+    GoRoute(
+      path: '/email-verification',
+      builder: (c, s) => EmailVerificationPage(routeState: s),
+    ),
     
     // Onboarding route
     GoRoute(path: '/onboarding', builder: (c, s) => const OnboardingPage()),

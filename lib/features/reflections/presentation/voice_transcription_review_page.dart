@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,16 +13,21 @@ import '../../../shared/widgets/gradient_scaffold.dart';
 
 /// Page for reviewing transcribed voice note
 class VoiceTranscriptionReviewPage extends ConsumerStatefulWidget {
-  final String audioFilePath;
+  final String? audioFilePath; // Mobile: file path
+  final Uint8List? audioBytes; // Web: audio bytes
+  final String? audioMimeType; // Web: MIME type (e.g., 'audio/webm')
   final int durationSeconds;
   final String? preTranscription; // Pre-transcribed text from live transcription
   
   const VoiceTranscriptionReviewPage({
     super.key,
-    required this.audioFilePath,
+    this.audioFilePath,
+    this.audioBytes,
+    this.audioMimeType,
     required this.durationSeconds,
     this.preTranscription,
-  });
+  }) : assert(audioFilePath != null || audioBytes != null, 
+         'Either audioFilePath or audioBytes must be provided');
   
   @override
   ConsumerState<VoiceTranscriptionReviewPage> createState() =>
@@ -74,8 +80,25 @@ class _VoiceTranscriptionReviewPageState
       final transcriptionService = ref.read(voiceTranscriptionServiceProvider);
       
       // Upload audio to Firebase Storage first (or use cached URL)
-      final audioUrl = _uploadedAudioUrl ?? await recordingService.uploadAudio(widget.audioFilePath);
-      _uploadedAudioUrl = audioUrl; // Cache for reuse
+      String audioUrl;
+      if (_uploadedAudioUrl != null) {
+        audioUrl = _uploadedAudioUrl!;
+      } else if (widget.audioBytes != null) {
+        // Web: upload bytes
+        audioUrl = await recordingService.uploadAudio(
+          audioBytes: widget.audioBytes,
+          mimeType: widget.audioMimeType,
+        );
+        _uploadedAudioUrl = audioUrl;
+      } else if (widget.audioFilePath != null) {
+        // Mobile: upload file
+        audioUrl = await recordingService.uploadAudio(
+          filePath: widget.audioFilePath,
+        );
+        _uploadedAudioUrl = audioUrl;
+      } else {
+        throw Exception('No audio data available');
+      }
       
       // Transcribe with selected method
       final result = await transcriptionService.transcribeSmart(audioUrl, method: _transcriptionMethod);
@@ -143,7 +166,18 @@ class _VoiceTranscriptionReviewPageState
       
       // Upload audio if user wants to keep it (or use cached URL)
       if (_keepAudio && _uploadedAudioUrl == null) {
-        _uploadedAudioUrl = await recordingService.uploadAudio(widget.audioFilePath);
+        if (widget.audioBytes != null) {
+          // Web: upload bytes
+          _uploadedAudioUrl = await recordingService.uploadAudio(
+            audioBytes: widget.audioBytes,
+            mimeType: widget.audioMimeType,
+          );
+        } else if (widget.audioFilePath != null) {
+          // Mobile: upload file
+          _uploadedAudioUrl = await recordingService.uploadAudio(
+            filePath: widget.audioFilePath,
+          );
+        }
       }
       
       // Create reflection with transcription as the main content
@@ -159,8 +193,10 @@ class _VoiceTranscriptionReviewPageState
         tags: [],
       );
       
-      // Clean up temporary file
-      await recordingService.deleteTemporaryFile(widget.audioFilePath);
+      // Clean up temporary file (mobile only)
+      if (widget.audioFilePath != null) {
+        await recordingService.deleteTemporaryFile(widget.audioFilePath);
+      }
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -222,7 +258,9 @@ class _VoiceTranscriptionReviewPageState
       // Clean up temporary file
       Logger.info('Cleaning up temporary file...');
       final recordingService = ref.read(voiceRecordingServiceProvider);
-      await recordingService.deleteTemporaryFile(widget.audioFilePath);
+      if (widget.audioFilePath != null) {
+        await recordingService.deleteTemporaryFile(widget.audioFilePath);
+      }
       Logger.info('Temporary file cleanup completed');
       
       if (mounted) {
@@ -263,8 +301,10 @@ class _VoiceTranscriptionReviewPageState
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            // Clean up audio file
-            ref.read(voiceRecordingServiceProvider).deleteTemporaryFile(widget.audioFilePath);
+            // Clean up audio file (mobile only)
+            if (widget.audioFilePath != null) {
+              ref.read(voiceRecordingServiceProvider).deleteTemporaryFile(widget.audioFilePath);
+            }
             Navigator.pop(context);
           },
         ),
@@ -277,6 +317,7 @@ class _VoiceTranscriptionReviewPageState
             // Audio player
             AudioPlayerWidget(
               audioPath: widget.audioFilePath,
+              audioBytes: widget.audioBytes,
               duration: widget.durationSeconds,
             ),
             const SizedBox(height: 24),

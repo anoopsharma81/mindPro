@@ -2,7 +2,6 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../services/firestore_service.dart';
-import '../../../features/auth/auth_provider.dart';
 import '../../../core/logger.dart';
 import 'learning_loop.dart';
 
@@ -34,7 +33,7 @@ class LearningLoopRepository {
       );
       
       if (snapshot.docs.isEmpty) return null;
-      return LearningLoop.fromJson(snapshot.docs.first.data() as Map<String, dynamic>);
+      return LearningLoop.fromJson(snapshot.docs.first.data());
     } catch (e, stack) {
       Logger.error('Failed to get learning loop by reflection ID', e, stack);
       return null;
@@ -47,7 +46,7 @@ class LearningLoopRepository {
       final doc = await _firestore.getDocument(_collection.doc(id));
       
       if (!doc.exists) return null;
-      return LearningLoop.fromJson(doc.data()! as Map<String, dynamic>);
+      return LearningLoop.fromJson(doc.data()!);
     } catch (e, stack) {
       Logger.error('Failed to get learning loop', e, stack);
       return null;
@@ -62,7 +61,7 @@ class LearningLoopRepository {
       );
       
       return snapshot.docs
-        .map((doc) => LearningLoop.fromJson(doc.data() as Map<String, dynamic>))
+        .map((doc) => LearningLoop.fromJson(doc.data()))
         .toList();
     } catch (e, stack) {
       Logger.error('Failed to list learning loops', e, stack);

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../shared/widgets/gradient_scaffold.dart';
 import 'gdpr_disclosure_page.dart';
 import 'onboarding_providers.dart';
-import '../profile/profile_repository.dart';
+import '../profile/profile_model.dart';
 import '../auth/auth_provider.dart';
 
 class OnboardingPage extends ConsumerStatefulWidget {
@@ -18,8 +18,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
   bool _showGdprDisclosure = false;
-  bool _gdprAcknowledged = false;
   bool _isCheckingGdpr = true;
+  bool _gdprAcknowledged = false;
   
   @override
   void initState() {
@@ -29,13 +29,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
   
   /// Check if GDPR disclosure should be shown
-  /// Show for new accounts (created within last 10 minutes) that haven't acknowledged
-  /// Primary check: if not acknowledged, show it (since we're in onboarding, user is new)
+  /// Since we're in onboarding, the user just created an account
+  /// Show GDPR unless it's already been acknowledged
   Future<void> _checkGdprStatus() async {
     try {
+      print('[GDPR] Starting GDPR status check...');
+      
       // Check if GDPR has already been acknowledged
       final gdprService = ref.read(gdprDisclosureServiceProvider);
       final hasAcknowledged = await gdprService.hasAcknowledged();
+      print('[GDPR] Has acknowledged: $hasAcknowledged');
       
       if (hasAcknowledged) {
         // Already acknowledged, skip GDPR disclosure
@@ -47,45 +50,52 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         return;
       }
       
-      // If not acknowledged, check if this is a new account
-      // Since we're in onboarding, this is likely a new account, but verify with profile
+      // Since we're in onboarding, this is a new account
+      // Show GDPR disclosure unless already acknowledged
+      // Try to get profile for logging, but don't wait too long
       final profileRepo = ref.read(profileRepositoryProvider);
-      final profile = await profileRepo.getProfile();
+      Profile? profile;
+      
+      // Try to get profile with a short timeout
+      try {
+        profile = await profileRepo.getProfile().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {
+            print('[GDPR] Profile fetch timed out, proceeding anyway');
+            return null;
+          },
+        );
+      } catch (e) {
+        print('[GDPR] Error fetching profile: $e');
+      }
       
       if (profile != null) {
         final accountAge = DateTime.now().difference(profile.createdAt);
-        final ageInMinutes = accountAge.inMinutes;
         final ageInSeconds = accountAge.inSeconds;
+        final ageInMinutes = accountAge.inMinutes;
         final ageInHours = accountAge.inHours;
         
-        // Show GDPR if account was created within last 1 hour
-        // This is more lenient to catch accounts that might have slight timing issues
-        // but still prevents showing to very old accounts
-        final isNewAccount = ageInHours < 1;
-        
-        print('[GDPR] Profile found - Account age: ${ageInSeconds}s (${ageInMinutes}m, ${ageInHours}h), isNewAccount: $isNewAccount');
-        print('[GDPR] Profile createdAt: ${profile.createdAt}, Now: ${DateTime.now()}');
-        
-        setState(() {
-          _showGdprDisclosure = isNewAccount;
-          _isCheckingGdpr = false;
-        });
+        print('[GDPR] Profile found - Account age: ${ageInSeconds}s (${ageInMinutes}m, ${ageInHours}h)');
+        print('[GDPR] Profile createdAt: ${profile.createdAt}');
+        print('[GDPR] Current time: ${DateTime.now()}');
       } else {
-        // No profile yet - this shouldn't happen in normal flow, but if it does,
-        // show GDPR since we're in onboarding (user just signed up)
-        print('[GDPR] No profile found, but in onboarding - showing GDPR');
-        setState(() {
-          _showGdprDisclosure = true;
-          _isCheckingGdpr = false;
-        });
+        print('[GDPR] Profile not found or not loaded yet');
       }
+      
+      // Since we're in onboarding and GDPR not acknowledged, show it
+      // Being in onboarding means this is a new account - show GDPR
+      print('[GDPR] Decision: In onboarding + not acknowledged = SHOWING GDPR disclosure');
+      setState(() {
+        _showGdprDisclosure = true;
+        _isCheckingGdpr = false;
+      });
     } catch (e, stack) {
       // On error, log it
       print('[GDPR] Error checking status: $e');
       print('[GDPR] Stack: $stack');
       
       // If there's an error checking, default to showing GDPR
-      // Since we're in onboarding, it's likely a new account
+      // Since we're in onboarding, it's a new account
       print('[GDPR] Error occurred, defaulting to show GDPR');
       setState(() {
         _showGdprDisclosure = true;
@@ -210,8 +220,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   
   @override
   Widget build(BuildContext context) {
+    print('[Onboarding] Build called - _isCheckingGdpr: $_isCheckingGdpr, _showGdprDisclosure: $_showGdprDisclosure');
+    
     // Show loading while checking GDPR status
     if (_isCheckingGdpr) {
+      print('[Onboarding] Showing loading indicator');
       return GradientScaffold(
         body: Center(
           child: CircularProgressIndicator(),
@@ -221,7 +234,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     
     // Show GDPR disclosure first if this is a new account and not acknowledged
     if (_showGdprDisclosure) {
-      print('[GDPR] Showing GDPR disclosure page');
+      print('[GDPR] ✅ Showing GDPR disclosure page');
       return GdprDisclosurePage(
         onContinue: (acknowledged) {
           print('[GDPR] User continued, acknowledged: $acknowledged');
@@ -230,7 +243,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       );
     }
     
-    print('[GDPR] Skipping GDPR disclosure, showing feature tour');
+    print('[GDPR] ⚠️ Skipping GDPR disclosure, showing feature tour');
     
     // Show feature tour steps
     return GradientScaffold(

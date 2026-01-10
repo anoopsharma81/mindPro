@@ -93,7 +93,7 @@ class ProfileStatsService {
             } else {
               Logger.debug('No reflections found for year $year (year doc exists but no reflections)');
             }
-          } catch (e, stack) {
+          } catch (e) {
             Logger.warning('Failed to query reflections for year $year: $e', e);
           }
         }
@@ -174,7 +174,7 @@ class ProfileStatsService {
           allReflections.addAll(newRepoReflections);
           Logger.info('Added ${newRepoReflections.length} unique reflections from repository');
         }
-      } catch (e, stack) {
+      } catch (e) {
         Logger.warning('Failed to get reflections from repository: $e');
       }
 
@@ -190,7 +190,7 @@ class ProfileStatsService {
           allReflections.addAll(newHiveReflections);
           Logger.info('Added ${newHiveReflections.length} unique reflections from Hive');
         }
-      } catch (e, stack) {
+      } catch (e) {
         Logger.warning('Failed to check Hive for reflections: $e');
       }
 

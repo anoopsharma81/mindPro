@@ -200,10 +200,6 @@ class _CustomDateRangePickerState extends State<CustomDateRangePicker> {
                             
                             final date = DateTime(_displayedMonth.year, _displayedMonth.month, dateIndex);
                             final isSelected = _isDateSelected(date);
-                            final isInRange = _isDateInRange(date);
-                            final isToday = date.year == DateTime.now().year &&
-                                          date.month == DateTime.now().month &&
-                                          date.day == DateTime.now().day;
                             
                             return Expanded(
                               child: GestureDetector(

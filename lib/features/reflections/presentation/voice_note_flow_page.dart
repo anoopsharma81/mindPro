@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -7,6 +9,8 @@ import '../../../core/logger.dart';
 import 'widgets/voice_note_recorder.dart';
 import 'voice_transcription_review_page.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
+// Conditional import for web-specific APIs
+import 'dart:html' as html if (dart.library.io) 'dart:io';
 
 /// Voice note flow coordinator
 /// Handles: Permission → Record → Transcribe → Review
@@ -21,6 +25,8 @@ class _VoiceNoteFlowPageState extends ConsumerState<VoiceNoteFlowPage> {
   bool _isRecording = false;
   bool _isProcessing = false;
   String? _recordingPath;
+  Uint8List? _recordingBytes; // For web recording
+  String? _recordingMimeType; // For web (to pass correct format to upload)
   int _recordingDurationSeconds = 0;
   bool _permissionGranted = false;
   String _liveTranscription = ''; // Live transcription text
@@ -38,6 +44,15 @@ class _VoiceNoteFlowPageState extends ConsumerState<VoiceNoteFlowPage> {
   Future<void> _checkPermissionFirst() async {
     try {
       Logger.info('Checking microphone permission first...');
+      
+      // On web, browsers handle permission - assume granted initially
+      if (kIsWeb) {
+        Logger.info('Web platform: browser will handle permission prompt');
+        setState(() {
+          _permissionGranted = true;
+        });
+        return;
+      }
       
       // Use the voice recording service to check permission
       final service = ref.read(voiceRecordingServiceProvider);
@@ -59,7 +74,7 @@ class _VoiceNoteFlowPageState extends ConsumerState<VoiceNoteFlowPage> {
       }
     } catch (e, stack) {
       Logger.error('Error checking permission first', e, stack);
-      if (mounted) {
+      if (mounted && !kIsWeb) {
         _showPermissionDialog();
       }
     }
@@ -162,18 +177,20 @@ class _VoiceNoteFlowPageState extends ConsumerState<VoiceNoteFlowPage> {
       final service = ref.read(voiceRecordingServiceProvider);
       
       final path = await service.startRecording();
-      if (path != null) {
-        setState(() {
-          _isRecording = true;
-          _recordingPath = path;
-          _recordingDurationSeconds = 0;
-          _liveTranscription = ''; // Reset live transcription
-        });
-        
-        // Start live transcription if enabled
-        if (_enableLiveTranscription) {
-          _startLiveTranscription();
-        }
+      
+      // Always update state to recording, even if path is null on web
+      setState(() {
+        _isRecording = true;
+        _recordingPath = path; // Will be null on web, that's OK
+        _recordingDurationSeconds = 0;
+        _liveTranscription = ''; // Reset live transcription
+      });
+      
+      Logger.info('Recording state updated: isRecording=$_isRecording, path=$path');
+      
+      // Start live transcription if enabled
+      if (_enableLiveTranscription) {
+        _startLiveTranscription();
       }
     } catch (e, stack) {
       Logger.error('Failed to start recording', e, stack);
@@ -279,18 +296,67 @@ class _VoiceNoteFlowPageState extends ConsumerState<VoiceNoteFlowPage> {
       setState(() => _isProcessing = true);
       
       final path = await service.stopRecording();
-      if (path != null && mounted) {
-        // Navigate to transcription review with live transcription
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => VoiceTranscriptionReviewPage(
-              audioFilePath: path,
-              durationSeconds: _recordingDurationSeconds,
-              preTranscription: _liveTranscription.isNotEmpty ? _liveTranscription : null,
+      
+      if (kIsWeb) {
+        // On web, the path is a blob URL - we need to fetch it as bytes
+        if (path != null) {
+          try {
+            Logger.info('Fetching web recording from blob URL: $path');
+            
+            // Fetch the blob data using dart:html
+            final response = await html.window.fetch(path);
+            final blob = await response.blob();
+            
+            // Convert blob to Uint8List
+            final reader = html.FileReader();
+            reader.readAsArrayBuffer(blob);
+            await reader.onLoad.first;
+            
+            final bytes = reader.result as Uint8List;
+            final mimeType = blob.type;
+            
+            Logger.info('Web recording fetched: ${bytes.length} bytes, type: $mimeType');
+            
+            if (mounted) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => VoiceTranscriptionReviewPage(
+                    audioBytes: bytes,
+                    audioMimeType: mimeType,
+                    durationSeconds: _recordingDurationSeconds,
+                    preTranscription: _liveTranscription.isNotEmpty ? _liveTranscription : null,
+                  ),
+                ),
+              );
+            }
+          } catch (e, stack) {
+            Logger.error('Failed to fetch web recording blob', e, stack);
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Failed to process recording: $e'),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+            setState(() => _isProcessing = false);
+          }
+        }
+      } else {
+        // Mobile: use file path as before
+        if (path != null && mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => VoiceTranscriptionReviewPage(
+                audioFilePath: path,
+                durationSeconds: _recordingDurationSeconds,
+                preTranscription: _liveTranscription.isNotEmpty ? _liveTranscription : null,
+              ),
             ),
-          ),
-        );
+          );
+        }
       }
     } catch (e, stack) {
       Logger.error('Failed to stop recording', e, stack);
@@ -329,7 +395,7 @@ class _VoiceNoteFlowPageState extends ConsumerState<VoiceNoteFlowPage> {
       appBar: AppBar(
         title: const Text('Record Voice Note'),
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close, color: Colors.white),
           onPressed: _isRecording
               ? () {
                   showDialog(

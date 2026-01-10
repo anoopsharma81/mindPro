@@ -226,7 +226,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
-            color: MetanoiaDesignSystem.textOnLight,
+            color: Colors.white,
           ),
           onPressed: () => context.go('/'),
         ),

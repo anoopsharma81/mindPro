@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../services/search_service.dart';
 import '../models/search_result.dart';
-import '../../reflections/data/reflection.dart';
 import '../../../common/widgets/empty_state.dart';
 import '../../../shared/widgets/bottom_nav_bar.dart';
 import '../../../shared/widgets/gradient_scaffold.dart';
@@ -125,7 +124,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
-            color: MetanoiaDesignSystem.textOnLight,
+            color: Colors.white,
           ),
           onPressed: () => context.go('/'),
         ),

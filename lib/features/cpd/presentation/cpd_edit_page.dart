@@ -57,10 +57,10 @@ class _CpdEditPageState extends ConsumerState<CpdEditPage> {
       appBar: AppBar(
         title: Text(isEdit? 'Edit CPD' : 'New CPD'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.go('/cpd'),
         ),
-        actions:[ if(isEdit) IconButton(onPressed:_delete, icon: const Icon(Icons.delete)) ],
+        actions:[ if(isEdit) IconButton(onPressed:_delete, icon: const Icon(Icons.delete, color: Colors.white)) ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

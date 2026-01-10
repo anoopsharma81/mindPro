@@ -1,19 +1,23 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'dart:async';
 
 /// Audio player widget for playing voice recordings
 class AudioPlayerWidget extends StatefulWidget {
-  final String? audioPath;  // Local file path
-  final String? audioUrl;   // Firebase Storage URL
-  final int? duration;      // Duration in seconds (optional)
+  final String? audioPath;      // Local file path (mobile)
+  final String? audioUrl;       // Firebase Storage URL
+  final Uint8List? audioBytes;  // Audio bytes (web)
+  final int? duration;          // Duration in seconds (optional)
   
   const AudioPlayerWidget({
     super.key,
     this.audioPath,
     this.audioUrl,
+    this.audioBytes,
     this.duration,
-  }) : assert(audioPath != null || audioUrl != null, 'Must provide either audioPath or audioUrl');
+  }) : assert(audioPath != null || audioUrl != null || audioBytes != null, 
+         'Must provide either audioPath, audioUrl, or audioBytes');
   
   @override
   State<AudioPlayerWidget> createState() => _AudioPlayerWidgetState();
@@ -72,7 +76,10 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
           await _audioPlayer.seek(Duration.zero);
         }
         
-        if (widget.audioPath != null) {
+        // Priority: bytes (web) > path (mobile) > url (fallback)
+        if (widget.audioBytes != null) {
+          await _audioPlayer.play(BytesSource(widget.audioBytes!));
+        } else if (widget.audioPath != null) {
           await _audioPlayer.play(DeviceFileSource(widget.audioPath!));
         } else if (widget.audioUrl != null) {
           await _audioPlayer.play(UrlSource(widget.audioUrl!));

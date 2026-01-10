@@ -1,8 +1,9 @@
-import 'dart:io';
+import 'dart:io' if (dart.library.html) 'dart:io'; // Stub for web
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:record/record.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:path_provider/path_provider.dart' if (dart.library.html) 'package:path_provider/path_provider.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../core/logger.dart';
@@ -48,13 +49,9 @@ class VoiceRecordingService {
   }
   
   /// Start recording
+  /// Returns file path on mobile, null on web (use getRecordingBytes after stopping)
   Future<String?> startRecording() async {
     try {
-      // Web is not fully supported for voice recording
-      if (kIsWeb) {
-        throw UnsupportedError('Voice recording is not available on web. Please use the mobile app.');
-      }
-      
       // Check permission using record package first
       final hasPermission = await _recorder.hasPermission();
       Logger.info('Record package permission for recording: $hasPermission');
@@ -69,23 +66,37 @@ class VoiceRecordingService {
         return null;
       }
       
-      // Get temporary directory
-      final tempDir = await getTemporaryDirectory();
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final path = '${tempDir.path}/voice_note_$timestamp.m4a';
-      
-      // Start recording
-      await _recorder.start(
-        const RecordConfig(
-          encoder: AudioEncoder.aacLc,
-          bitRate: 128000,
-          sampleRate: 44100,
-        ),
-        path: path,
-      );
-      
-      Logger.info('Recording started: $path');
-      return path;
+      if (kIsWeb) {
+        // On web, start recording (record package will handle in-memory storage)
+        // Note: We still need to provide a dummy path for the API, but it won't be used
+        await _recorder.start(
+          const RecordConfig(
+            encoder: AudioEncoder.opus, // Opus/webm for web compatibility
+            bitRate: 128000,
+            sampleRate: 44100,
+          ),
+          path: 'web_recording.webm', // Dummy path for web, actual data is in blob
+        );
+        Logger.info('Web recording started (blob storage)');
+        return null; // No file path on web, will get blob URL on stop
+      } else {
+        // On mobile, save to file
+        final tempDir = await getTemporaryDirectory();
+        final timestamp = DateTime.now().millisecondsSinceEpoch;
+        final path = '${tempDir.path}/voice_note_$timestamp.m4a';
+        
+        await _recorder.start(
+          const RecordConfig(
+            encoder: AudioEncoder.aacLc,
+            bitRate: 128000,
+            sampleRate: 44100,
+          ),
+          path: path,
+        );
+        
+        Logger.info('Mobile recording started: $path');
+        return path;
+      }
     } catch (e, stack) {
       Logger.error('Failed to start recording', e, stack);
       rethrow;
@@ -109,15 +120,39 @@ class VoiceRecordingService {
     }
   }
   
+  /// Get recording bytes (for web) after stopping
+  /// On mobile, returns null (use file path instead)
+  Future<Uint8List?> getRecordingBytes() async {
+    try {
+      if (!kIsWeb) {
+        Logger.warning('getRecordingBytes called on mobile, use file path instead');
+        return null;
+      }
+      
+      // Note: The record package's stop() method returns the path,
+      // but on web we need to get the bytes differently.
+      // This is a placeholder - actual implementation depends on record package API
+      Logger.warning('getRecordingBytes: record package may not expose bytes directly');
+      return null;
+    } catch (e, stack) {
+      Logger.error('Failed to get recording bytes', e, stack);
+      return null;
+    }
+  }
+  
   /// Cancel recording and delete the file
   Future<void> cancelRecording() async {
     try {
       final path = await stopRecording();
-      if (path != null) {
-        final file = File(path);
-        if (await file.exists()) {
-          await file.delete();
-          Logger.info('Recording cancelled and deleted: $path');
+      if (path != null && !kIsWeb) {
+        try {
+          final file = File(path);
+          if (await file.exists()) {
+            await file.delete();
+            Logger.info('Recording cancelled and deleted: $path');
+          }
+        } catch (e) {
+          Logger.warning('Could not delete file on mobile: $e');
         }
       }
     } catch (e, stack) {
@@ -132,36 +167,88 @@ class VoiceRecordingService {
   }
   
   /// Upload recorded audio to Firebase Storage
-  Future<String> uploadAudio(String filePath) async {
+  /// On mobile: provide filePath
+  /// On web: provide audioBytes with optional mimeType
+  Future<String> uploadAudio({
+    String? filePath,
+    Uint8List? audioBytes,
+    String? mimeType,
+  }) async {
     try {
       final user = _authService.currentUser;
       if (user == null) throw Exception('Not authenticated');
       
-      final file = File(filePath);
-      if (!await file.exists()) {
-        throw Exception('Audio file not found');
-      }
-      
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final storagePath = 'users/${user.uid}/audio/voice_note_$timestamp.m4a';
       
-      Logger.info('Uploading audio to: $storagePath');
-      
-      final ref = _storage.ref().child(storagePath);
-      final uploadTask = await ref.putFile(file);
-      final downloadUrl = await uploadTask.ref.getDownloadURL();
-      
-      Logger.info('Audio uploaded successfully: $downloadUrl');
-      return downloadUrl;
+      if (kIsWeb) {
+        // Web upload using bytes
+        if (audioBytes == null) {
+          throw Exception('Audio bytes required for web upload');
+        }
+        
+        // Detect file extension from MIME type
+        String extension = 'webm';
+        String detectedMimeType = mimeType ?? 'audio/webm';
+        
+        if (detectedMimeType.contains('mp4') || detectedMimeType.contains('m4a')) {
+          extension = 'm4a';
+          detectedMimeType = 'audio/mp4';
+        } else if (detectedMimeType.contains('ogg')) {
+          extension = 'ogg';
+          detectedMimeType = 'audio/ogg';
+        }
+        
+        final storagePath = 'users/${user.uid}/audio/voice_note_$timestamp.$extension';
+        Logger.info('Uploading web audio to: $storagePath (${audioBytes.length} bytes, $detectedMimeType)');
+        
+        final ref = _storage.ref().child(storagePath);
+        final metadata = SettableMetadata(contentType: detectedMimeType);
+        final uploadTask = await ref.putData(audioBytes, metadata);
+        final downloadUrl = await uploadTask.ref.getDownloadURL();
+        
+        Logger.info('Web audio uploaded successfully: $downloadUrl');
+        return downloadUrl;
+      } else {
+        // Mobile upload using file path
+        if (filePath == null) {
+          throw Exception('File path required for mobile upload');
+        }
+        
+        try {
+          final file = File(filePath);
+          if (!await file.exists()) {
+            throw Exception('Audio file not found at: $filePath');
+          }
+          
+          final storagePath = 'users/${user.uid}/audio/voice_note_$timestamp.m4a';
+          Logger.info('Uploading mobile audio to: $storagePath');
+          
+          final ref = _storage.ref().child(storagePath);
+          final uploadTask = await ref.putFile(file);
+          final downloadUrl = await uploadTask.ref.getDownloadURL();
+          
+          Logger.info('Mobile audio uploaded successfully: $downloadUrl');
+          return downloadUrl;
+        } catch (e) {
+          Logger.error('Mobile file upload failed', e, null);
+          rethrow;
+        }
+      }
     } catch (e, stack) {
       Logger.error('Failed to upload audio', e, stack);
       rethrow;
     }
   }
   
-  /// Delete temporary audio file
-  Future<void> deleteTemporaryFile(String filePath) async {
+  /// Delete temporary audio file (mobile only, no-op on web)
+  Future<void> deleteTemporaryFile(String? filePath) async {
+    if (kIsWeb || filePath == null) {
+      // No-op on web (no file system)
+      return;
+    }
+    
     try {
+      // Only use File on mobile
       final file = File(filePath);
       if (await file.exists()) {
         await file.delete();

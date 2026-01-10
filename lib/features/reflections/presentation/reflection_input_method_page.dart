@@ -18,7 +18,7 @@ class ReflectionInputMethodPage extends ConsumerWidget {
         leading: IconButton(
           icon: Icon(
             Icons.close,
-            color: MetanoiaDesignSystem.textOnLight,
+            color: Colors.white,
           ),
           onPressed: () => context.go('/'),
         ),

@@ -31,6 +31,40 @@ class ProfileAvatar extends StatelessWidget {
     return name[0].toUpperCase();
   }
 
+  /// Build image widget for Google photos with better error handling
+  Widget _buildGooglePhotoImage(String url) {
+    return Image.network(
+      url,
+      width: radius * 2,
+      height: radius * 2,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) {
+          return child;
+        }
+        return _buildInitialsAvatar();
+      },
+      errorBuilder: (context, error, stackTrace) {
+        debugPrint('🖼️ ProfileAvatar: ERROR loading Google photo from: $url');
+        debugPrint('🖼️ ProfileAvatar: Error: $error');
+        
+        // If it's a 429 (rate limit) or other HTTP error, show initials
+        // This prevents repeated failed requests
+        final errorStr = error.toString();
+        if (errorStr.contains('429') || errorStr.contains('statusCode')) {
+          debugPrint('🖼️ ProfileAvatar: Rate limited or HTTP error - showing initials instead');
+        }
+        
+        return _buildInitialsAvatar();
+      },
+      // Don't add headers for Google photos - let browser handle it
+      headers: const {},
+      // Add cache control to reduce requests
+      cacheWidth: (radius * 2).toInt(),
+      cacheHeight: (radius * 2).toInt(),
+    );
+  }
+
   Widget _buildInitialsAvatar() {
     return Container(
       decoration: BoxDecoration(
@@ -86,6 +120,8 @@ class ProfileAvatar extends StatelessWidget {
 
     // If we have a profile picture URL, try to load it
     if (profilePictureUrl != null && profilePictureUrl!.isNotEmpty) {
+      final isGooglePhoto = profilePictureUrl!.contains('googleusercontent.com');
+      
       return Container(
         width: radius * 2,
         height: radius * 2,
@@ -94,33 +130,28 @@ class ProfileAvatar extends StatelessWidget {
           color: (backgroundColor ?? MetanoiaDesignSystem.accentTeal).withOpacity(0.3),
         ),
         child: ClipOval(
-          child: CachedNetworkImage(
-            imageUrl: profilePictureUrl!,
-            width: radius * 2,
-            height: radius * 2,
-            fit: BoxFit.cover,
-            httpHeaders: {
-              // Add headers to help with CORS
-              'Referer': 'https://www.google.com/',
-            },
-            placeholder: (context, url) {
-              debugPrint('🖼️ ProfileAvatar: Loading image from: $url');
-              return _buildInitialsAvatar();
-            },
-            errorWidget: (context, url, error) {
-              debugPrint('🖼️ ProfileAvatar: ERROR loading image from: $url');
-              debugPrint('🖼️ ProfileAvatar: Error type: ${error.runtimeType}');
-              debugPrint('🖼️ ProfileAvatar: Error details: $error');
-              // On error, show initials - don't try fallback as it creates recursion
-              return _buildInitialsAvatar();
-            },
-            // Use URL as cache key
-            cacheKey: profilePictureUrl,
-            // Force fresh load when URL changes
-            useOldImageOnUrlChange: false,
-            maxWidthDiskCache: (radius * 2 * 2).toInt(), // 2x for retina
-            maxHeightDiskCache: (radius * 2 * 2).toInt(),
-          ),
+          child: isGooglePhoto
+              ? _buildGooglePhotoImage(profilePictureUrl!)
+              : CachedNetworkImage(
+                  imageUrl: profilePictureUrl!,
+                  width: radius * 2,
+                  height: radius * 2,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) {
+                    debugPrint('🖼️ ProfileAvatar: Loading image from: $url');
+                    return _buildInitialsAvatar();
+                  },
+                  errorWidget: (context, url, error) {
+                    debugPrint('🖼️ ProfileAvatar: ERROR loading image from: $url');
+                    debugPrint('🖼️ ProfileAvatar: Error type: ${error.runtimeType}');
+                    debugPrint('🖼️ ProfileAvatar: Error details: $error');
+                    return _buildInitialsAvatar();
+                  },
+                  cacheKey: profilePictureUrl,
+                  useOldImageOnUrlChange: false,
+                  maxWidthDiskCache: (radius * 2 * 2).toInt(),
+                  maxHeightDiskCache: (radius * 2 * 2).toInt(),
+                ),
         ),
       );
     }
