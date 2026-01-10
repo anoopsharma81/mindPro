@@ -13,6 +13,7 @@ import helmet from 'helmet';
 import timeout from 'connect-timeout';
 import * as Sentry from '@sentry/node';
 import { validate, schemas } from './middleware/validation.js';
+import { aiProvider, AI_PROVIDERS } from './aiProvider.js';
 
 // Import CommonJS modules
 const require = createRequire(import.meta.url);
@@ -441,6 +442,9 @@ async function measureLatency(fn) {
 app.get('/api/health', async (req, res) => {
   const startTime = Date.now();
   
+  // Get AI provider health status
+  const aiHealth = aiProvider.getHealthStatus();
+  
   const health = {
     status: 'ok',
     timestamp: new Date().toISOString(),
@@ -452,9 +456,9 @@ app.get('/api/health', async (req, res) => {
         initialized: admin.apps.length > 0,
         ...(admin.apps.length > 0 ? await checkFirestore() : { status: 'not_initialized' })
       },
-      openai: {
-        configured: !!process.env.OPENAI_API_KEY,
-        status: process.env.OPENAI_API_KEY ? 'ok' : 'not_configured'
+      ai: {
+        currentProvider: aiHealth.currentProvider,
+        ...aiHealth.providers
       },
       storage: await checkStorage()
     },
@@ -466,10 +470,9 @@ app.get('/api/health', async (req, res) => {
   const isProduction = process.env.NODE_ENV === 'production';
   const firebaseRequired = isProduction;
   
-  // Check if healthy
-  // In production: all services must be OK
-  // In development: Firebase can be not_initialized
-  const isHealthy = health.checks.openai.status === 'ok' &&
+  // Check if healthy - active AI provider must be configured
+  const activeProvider = aiHealth.providers[aiHealth.currentProvider];
+  const isHealthy = activeProvider.status === 'ok' &&
                     health.checks.storage.status === 'ok' &&
                     (firebaseRequired ? health.checks.firebase.status === 'ok' : true);
   
@@ -487,6 +490,8 @@ app.get('/api/health', async (req, res) => {
 
 // Status endpoint with detailed metrics
 app.get('/api/status', async (req, res) => {
+  const aiHealth = aiProvider.getHealthStatus();
+  
   const status = {
     service: 'Metanoia Backend',
     version: process.env.APP_VERSION || '1.0.0',
@@ -498,9 +503,18 @@ app.get('/api/status', async (req, res) => {
         status: admin.apps.length > 0 ? 'operational' : 'degraded',
         initialized: admin.apps.length > 0
       },
-      openai: {
-        status: process.env.OPENAI_API_KEY ? 'operational' : 'degraded',
-        configured: !!process.env.OPENAI_API_KEY
+      ai: {
+        currentProvider: aiHealth.currentProvider,
+        openai: {
+          status: aiHealth.providers.openai.configured ? 'operational' : 'degraded',
+          configured: aiHealth.providers.openai.configured,
+          active: aiHealth.providers.openai.active
+        },
+        gemini: {
+          status: aiHealth.providers.gemini.configured ? 'operational' : 'degraded',
+          configured: aiHealth.providers.gemini.configured,
+          active: aiHealth.providers.gemini.active
+        }
       },
       storage: {
         status: 'operational'
@@ -623,37 +637,23 @@ app.post('/api/extract', verifyFirebaseToken, async (req, res) => {
       logger.info('Processing image with Vision API');
       processingMethod = 'vision-api';
       
-      const completion = await openai.chat.completions.create({
-        model: 'gpt-4o',
-        messages: [
-          {
-            role: 'system',
-            content: `You are an expert at extracting reflection content from documents and photos. 
+      const prompt = `Extract reflection content from this ${source}. If it's handwritten notes, certificates, or learning materials, create a structured reflection from it.
+      
+You are an expert at extracting reflection content from documents and photos. 
 Extract the key information and structure it into a reflection using the "What? So what? Now what?" framework.
-Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggestedDomains (array of GMC domain numbers 1-4), confidence (0-1).`
-          },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: `Extract reflection content from this ${source}. If it's handwritten notes, certificates, or learning materials, create a structured reflection from it.`
-              },
-              {
-                type: 'image_url',
-                image_url: { url: photoUrl }
-              }
-            ]
-          }
-        ],
-        response_format: { type: 'json_object' },
+Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggestedDomains (array of GMC domain numbers 1-4), confidence (0-1).`;
+
+      const visionResult = await aiProvider.visionAnalysis({
+        imageUrl: photoUrl,
+        prompt,
+        model: 'gpt-4o',
         max_tokens: 2000
       });
 
-      const result = JSON.parse(completion.choices[0].message.content);
+      const result = JSON.parse(visionResult.content);
       
       // Track usage
-      usageTracker.addUsage(completion.usage.total_tokens, 'gpt-4o');
+      usageTracker.addUsage(visionResult.usage.total_tokens, visionResult.model);
       logger.info('Vision extraction completed', {
         confidence: result.confidence || 'N/A',
         tokens: completion.usage.total_tokens,
@@ -693,9 +693,9 @@ Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggested
         });
       }
 
-      logger.info('Processing extracted text with GPT-4o');
+      logger.info('Processing extracted text with AI');
       
-      const completion = await openai.chat.completions.create({
+      const textResult = await aiProvider.chatCompletion({
         model: 'gpt-4o',
         messages: [
           {
@@ -713,12 +713,13 @@ Return a JSON object with: title, what, soWhat, nowWhat, tags (array), suggested
         max_tokens: 2000
       });
 
-      const result = JSON.parse(completion.choices[0].message.content);
+      const result = JSON.parse(textResult.content);
       // Track usage
-      usageTracker.addUsage(completion.usage.total_tokens, 'gpt-4o');
+      usageTracker.addUsage(textResult.usage.total_tokens, textResult.model);
       logger.info('Text extraction completed', {
         confidence: result.confidence || 'N/A',
-        tokens: completion.usage.total_tokens,
+        tokens: textResult.usage.total_tokens,
+        provider: textResult.provider,
         userId: req.user?.uid
       });
 
@@ -835,10 +836,10 @@ ${context}
 
 Enhance it using the "What? So what? Now what?" framework while keeping the doctor's authentic voice.`;
 
-    // Call OpenAI API with timeout
+    // Call AI API with timeout
     const completion = await Promise.race([
-      openai.chat.completions.create({
-        model: "gpt-3.5-turbo",  // Using GPT-3.5 (available to all accounts)
+      aiProvider.chatCompletion({
+        model: "gpt-3.5-turbo",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }
@@ -847,15 +848,15 @@ Enhance it using the "What? So what? Now what?" framework while keeping the doct
         max_tokens: 1500
       }),
       new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('OpenAI API timeout')), 30000)
+        setTimeout(() => reject(new Error('AI API timeout')), 30000)
       )
     ]);
 
-    const improvedText = completion.choices[0].message.content;
+    const improvedText = completion.content;
     
     // Validate response
     if (!improvedText || typeof improvedText !== 'string') {
-      throw new Error('Invalid response from OpenAI');
+      throw new Error('Invalid response from AI');
     }
     
     // Limit response size
@@ -881,9 +882,10 @@ Enhance it using the "What? So what? Now what?" framework while keeping the doct
     });
 
     // Track usage
-    usageTracker.addUsage(completion.usage.total_tokens, 'gpt-3.5-turbo');
+    usageTracker.addUsage(completion.usage.total_tokens, completion.model);
     logger.info('Self-play completed', {
       tokens: completion.usage.total_tokens,
+      provider: completion.provider,
       userId: req.user?.uid
     });
 
@@ -941,8 +943,8 @@ Date: ${date}
 
 Return JSON: { "type": "...", "domains": [1,2,3,4], "impact": "..." }`;
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",  // Using GPT-3.5 (available to all accounts)
+    const completion = await aiProvider.chatCompletion({
+      model: "gpt-3.5-turbo",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }
@@ -951,7 +953,7 @@ Return JSON: { "type": "...", "domains": [1,2,3,4], "impact": "..." }`;
       temperature: 0.3
     });
 
-    const result = JSON.parse(completion.choices[0].message.content);
+    const result = JSON.parse(completion.content);
 
     res.json({
       autoTags: {
@@ -1010,26 +1012,22 @@ app.post('/api/reflections/transcribe', verifyFirebaseToken, validate(schemas.tr
     const audioBuffer = await audioResponse.arrayBuffer();
     const audioBlob = new Blob([audioBuffer], { type: 'audio/m4a' });
     
-    // Create File object for OpenAI (required format)
+    // Create File object for Whisper API (required format)
     const audioFile = new File([audioBlob], 'audio.m4a', { type: 'audio/m4a' });
 
-    // Use OpenAI Whisper to transcribe the audio
-    const transcription = await openai.audio.transcriptions.create({
-      file: audioFile,
-      model: 'whisper-1',
-      language: 'en',
-      response_format: 'verbose_json',
+    // Use Whisper to transcribe the audio (always uses OpenAI as Gemini doesn't support audio yet)
+    const transcription = await aiProvider.transcribeAudio({
+      audioFile,
+      language: 'en'
     });
     
-    console.log(`✅ Transcription completed (${transcription.text.length} characters, confidence: ${transcription.segments?.length > 0 ? 'calculated' : 'N/A'})`);
+    console.log(`✅ Transcription completed (${transcription.text.length} characters, confidence: ${transcription.confidence})`);
 
     res.json({
       text: transcription.text,
-      confidence: transcription.segments?.length > 0 
-        ? transcription.segments.reduce((sum, seg) => sum + (seg.confidence || 0), 0) / transcription.segments.length
-        : 0.8,
-      language: transcription.language || 'en',
-      duration: transcription.duration || 0,
+      confidence: transcription.confidence,
+      language: transcription.language,
+      duration: transcription.duration,
     });
   } catch (error) {
     logger.error('Transcription failed', { error: error.message, stack: error.stack, userId: req.user?.uid });
@@ -1047,8 +1045,8 @@ app.post('/api/reflections/structure', verifyFirebaseToken, validate(schemas.str
 
     logger.info('Structuring transcription', { length: transcription.length, userId: req.user?.uid });
 
-    // Use OpenAI to structure the transcription
-    const completion = await openai.chat.completions.create({
+    // Use AI to structure the transcription
+    const completion = await aiProvider.chatCompletion({
       model: 'gpt-4o-mini',
       messages: [
         {
@@ -1076,7 +1074,7 @@ Return JSON with:
       max_tokens: 1500
     });
 
-    const result = JSON.parse(completion.choices[0].message.content);
+    const result = JSON.parse(completion.content);
     
     console.log(`✅ Structured reflection created: "${result.title}"`);
 
@@ -1127,7 +1125,7 @@ ${combinedText}
 
 Generate a comprehensive collective reflection that synthesizes these reflections into a cohesive narrative showing professional development and learning.`;
 
-    const completion = await openai.chat.completions.create({
+    const completion = await aiProvider.chatCompletion({
       model: 'gpt-4o-mini',
       messages: [
         { role: 'system', content: systemPrompt },
@@ -1137,16 +1135,17 @@ Generate a comprehensive collective reflection that synthesizes these reflection
       max_tokens: 2000,
     });
 
-    const collectiveReflection = completion.choices[0]?.message?.content;
+    const collectiveReflection = completion.content;
     
     if (!collectiveReflection) {
-      throw new Error('No response from OpenAI');
+      throw new Error('No response from AI');
     }
     
     // Track usage
-    usageTracker.addUsage(completion.usage.total_tokens, 'gpt-4o-mini');
+    usageTracker.addUsage(completion.usage.total_tokens, completion.model);
     logger.info('Collective reflection generated', {
       tokens: completion.usage.total_tokens,
+      provider: completion.provider,
       reflectionCount: reflectionTexts.length,
       userId: req.user?.uid
     });
@@ -1192,10 +1191,10 @@ app.post('/api/learning-loop/generate', verifyFirebaseToken, validate(schemas.le
     // Replace template variable
     const userPrompt = userPromptTemplate.replace('{{clinical_text}}', clinical_text);
     
-    console.log('   Calling OpenAI GPT-4o for Learning Loop generation...');
+    console.log('   Calling AI for Learning Loop generation...');
     
-    // Call OpenAI with Learning Loop prompts
-    const completion = await openai.chat.completions.create({
+    // Call AI with Learning Loop prompts
+    const completion = await aiProvider.chatCompletion({
       model: 'gpt-4o',
       messages: [
         {
@@ -1212,14 +1211,15 @@ app.post('/api/learning-loop/generate', verifyFirebaseToken, validate(schemas.le
       max_tokens: 3000
     });
     
-    const learningLoop = JSON.parse(completion.choices[0].message.content);
+    const learningLoop = JSON.parse(completion.content);
     
     // Track usage
-    usageTracker.addUsage(completion.usage.total_tokens, 'gpt-4o');
+    usageTracker.addUsage(completion.usage.total_tokens, completion.model);
     logger.info('Learning Loop generated', {
       pattern: learningLoop.encoding?.pattern_name || 'N/A',
       confidence: learningLoop.prediction?.probability_pct || 'N/A',
       tokens: completion.usage.total_tokens,
+      provider: completion.provider,
       userId: req.user?.uid
     });
     
@@ -1244,10 +1244,14 @@ if (process.env.SENTRY_DSN) {
 
 // Start server
 const server = app.listen(PORT, () => {
+  const aiHealth = aiProvider.getHealthStatus();
+  
   logger.info('Metanoia Backend API started', {
     port: PORT,
     environment: process.env.NODE_ENV || 'development',
+    aiProvider: aiHealth.currentProvider,
     openaiConfigured: !!process.env.OPENAI_API_KEY,
+    geminiConfigured: !!process.env.GEMINI_API_KEY,
     firebaseConfigured: admin.apps.length > 0
   });
   
@@ -1255,7 +1259,9 @@ const server = app.listen(PORT, () => {
     console.log(`\n🚀 Metanoia Backend API running on http://localhost:${PORT}`);
     console.log(`📡 Health check: http://localhost:${PORT}/api/health`);
     console.log(`📊 Status: http://localhost:${PORT}/api/status`);
-    console.log(`\n✅ OpenAI API: ${process.env.OPENAI_API_KEY ? 'Configured' : '❌ NOT CONFIGURED'}`);
+    console.log(`\n🤖 AI Provider: ${aiHealth.currentProvider.toUpperCase()}`);
+    console.log(`✅ OpenAI API: ${process.env.OPENAI_API_KEY ? 'Configured' : '❌ NOT CONFIGURED'}`);
+    console.log(`✅ Gemini API: ${process.env.GEMINI_API_KEY ? 'Configured' : '❌ NOT CONFIGURED'}`);
     console.log(`✅ Firebase Admin: ${admin.apps.length > 0 ? 'Configured' : '⚠️  Running without auth'}`);
     console.log(`\nReady for requests! 🎉\n`);
   }
